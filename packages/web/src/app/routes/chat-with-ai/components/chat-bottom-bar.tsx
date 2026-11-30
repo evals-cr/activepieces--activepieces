@@ -85,6 +85,7 @@ export function ChatBottomBar({
   let activeCard: ReactNode = null;
   let dismissActiveCard: (() => void) | null = null;
   let skipActiveCard: (() => void) | null = null;
+  let isQuestionCard = false;
 
   if (pendingActionPreview) {
     const toolCallId = pendingActionPreview.toolCallId;
@@ -100,10 +101,12 @@ export function ChatBottomBar({
     );
   } else if (activeDisplayTool) {
     const toolCallId = chatPartUtils.getToolCallId(activeDisplayTool);
+    isQuestionCard =
+      chatPartUtils.getToolPartName(activeDisplayTool) === 'ap_show_questions';
     dismissActiveCard = () => rejectGate(toolCallId);
     skipActiveCard = () => {
       rejectGate(toolCallId);
-      setSkipped(true);
+      setSkipped(isQuestionCard);
     };
     activeCard = (
       <BlockingDisplayCard
@@ -115,6 +118,7 @@ export function ChatBottomBar({
       />
     );
   } else if (hasActiveForm && !isStreaming) {
+    isQuestionCard = true;
     dismissActiveCard = () => {
       if (lastMessageId) dismissForm(lastMessageId);
     };
@@ -150,7 +154,7 @@ export function ChatBottomBar({
     void onSend(text, files, options);
     if (dismissActiveCard) {
       dismissActiveCard();
-      setSkipped(true);
+      setSkipped(isQuestionCard);
     }
   };
 

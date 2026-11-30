@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
 import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
+import { focusRing } from '@/features/chat/lib/focus-ring';
 import { MOTION } from '@/features/workspace/lib/chat-layout';
 import { cn } from '@/lib/utils';
 
@@ -30,7 +31,10 @@ export function ComposerFileChip({
       }}
       exit={{
         opacity: 0,
-        transition: { duration: MOTION.fast, ease: MOTION.easeOut },
+        transition: {
+          duration: reduced ? 0 : MOTION.fast,
+          ease: MOTION.easeOut,
+        },
       }}
     >
       {kind.isImage ? (
@@ -55,7 +59,10 @@ export function ComposerFileChip({
         type="button"
         aria-label={t('Remove file')}
         onClick={onRemove}
-        className="flex size-6 shrink-0 items-center justify-center rounded-md text-gray-10 transition-colors duration-(--dur-micro) ease-[ease] hover:text-gray-12"
+        className={cn(
+          'flex size-6 shrink-0 items-center justify-center rounded-md text-gray-10 transition-colors duration-(--dur-micro) ease-[ease] hover:text-gray-12',
+          focusRing,
+        )}
       >
         <X className="size-3" />
       </button>
@@ -75,7 +82,7 @@ export function SentFileChip({
   const kind = fileUtils.kindOf({ name, mediaType });
   return (
     <div className="flex items-center gap-2.5 rounded-[10px] border border-gray-6 bg-panel py-1.5 pr-3 pl-1.5">
-      {kind.isImage ? (
+      {kind.isImage && url !== '' ? (
         <img
           src={url}
           alt=""
@@ -84,7 +91,7 @@ export function SentFileChip({
       ) : (
         <FileIconThumb
           icon={kind.icon}
-          className="size-9 rounded-lg border border-gray-5"
+          className="size-9 rounded-lg border border-gray-5 bg-gray-3"
         />
       )}
       <div className="flex min-w-0 max-w-[180px] flex-col">

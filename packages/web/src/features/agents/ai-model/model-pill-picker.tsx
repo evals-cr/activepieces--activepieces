@@ -5,6 +5,7 @@ import { useReducedMotion } from 'motion/react';
 import { ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 import { LogoPlate } from '@/components/custom/logo-plate';
+import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
 import {
   Command,
   CommandInput,
@@ -16,6 +17,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { focusRing } from '@/features/chat/lib/focus-ring';
 import { cn } from '@/lib/utils';
 
 export function ModelPillPicker<T>({
@@ -28,6 +30,7 @@ export function ModelPillPicker<T>({
 }: ModelPillPickerProps<T>) {
   const [open, setOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const pendingPickRef = useRef<{ value: T } | null>(null);
   return (
     <Popover modal open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -37,7 +40,10 @@ export function ModelPillPicker<T>({
           aria-haspopup="listbox"
           aria-label={t('Model: {name}', { name: current.label })}
           data-testid="model-picker-trigger"
-          className="flex h-8 max-w-[190px] min-w-0 shrink items-center gap-1.5 rounded-full pr-2.5 pl-2 text-left transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-3 data-[state=open]:bg-gray-3 disabled:pointer-events-none disabled:opacity-50 @chat-sm/chat:max-w-60"
+          className={cn(
+            'flex h-8 max-w-[190px] min-w-0 shrink items-center gap-1.5 rounded-full pr-2.5 pl-2 text-left transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-3 data-[state=open]:bg-gray-3 disabled:pointer-events-none disabled:opacity-50 @chat-sm/chat:max-w-60',
+            focusRing,
+          )}
         >
           {current.warn ? (
             <TriangleAlert className="size-3.5 shrink-0 text-warning-11" />
@@ -46,12 +52,11 @@ export function ModelPillPicker<T>({
               <PillIconView icon={current.icon} size="pill" />
             )
           )}
-          <span
-            className="truncate text-[13px] leading-4 text-gray-12"
-            title={current.label}
-          >
-            {current.label}
-          </span>
+          <TextWithTooltip tooltipMessage={current.label}>
+            <span className="truncate text-[13px] leading-4 text-gray-12">
+              {current.label}
+            </span>
+          </TextWithTooltip>
           <ChevronDown className="size-3 shrink-0 text-gray-10" />
         </button>
       </PopoverTrigger>
@@ -61,13 +66,25 @@ export function ModelPillPicker<T>({
         align="start"
         sideOffset={8}
         collisionPadding={8}
-        className="w-[360px] origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-2xl border-gray-6 p-0 shadow-[0_12px_32px_rgb(0_0_0/0.08),0_2px_6px_rgb(0_0_0/0.04)] [animation-timing-function:var(--ease-ap-out)] data-[side=top]:slide-in-from-bottom-0 data-[state=closed]:duration-[160ms] data-[state=open]:duration-[180ms] data-[state=closed]:zoom-out-[.96] data-[state=open]:zoom-in-[.96] motion-reduce:zoom-in-100 motion-reduce:zoom-out-100"
+        className="w-[360px] origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-2xl border-gray-6 p-0 shadow-[0_12px_32px_rgb(0_0_0/0.08),0_2px_6px_rgb(0_0_0/0.04)] ease-(--ease-ap-out) data-[side=top]:slide-in-from-bottom-0 data-[state=closed]:duration-[160ms] data-[state=open]:duration-[180ms] data-[state=open]:[--tw-enter-scale:.96] data-[state=closed]:[--tw-exit-scale:.96] motion-reduce:data-[state=open]:[--tw-enter-scale:1] motion-reduce:data-[state=closed]:[--tw-exit-scale:1]"
         onOpenAutoFocus={(event) => {
-          if (countRows({ groups }) <= SEARCH_THRESHOLD) {
+          const list =
+            contentRef.current?.querySelector<HTMLElement>('[cmdk-root]');
+          if (!isNil(list) && countRows({ groups }) <= SEARCH_THRESHOLD) {
             event.preventDefault();
-            contentRef.current
-              ?.querySelector<HTMLElement>('[cmdk-root]')
-              ?.focus();
+            list.focus();
+          }
+        }}
+        onCloseAutoFocus={() => {
+          const pending = pendingPickRef.current;
+          pendingPickRef.current = null;
+          if (!isNil(pending)) {
+            onPick(pending.value);
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Tab') {
+            setOpen(false);
           }
         }}
       >
@@ -76,7 +93,10 @@ export function ModelPillPicker<T>({
             <button
               type="button"
               onClick={onRetry}
-              className="h-7 rounded-lg border border-gray-6 bg-panel px-2.5 text-[13px] leading-4 text-gray-12 transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-2"
+              className={cn(
+                'h-7 rounded-lg border border-gray-6 bg-panel px-2.5 text-[13px] leading-4 text-gray-12 transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-2',
+                focusRing,
+              )}
             >
               {t('Try again')}
             </button>
@@ -91,7 +111,7 @@ export function ModelPillPicker<T>({
           <PillPanel
             groups={groups}
             onPick={(value) => {
-              onPick(value);
+              pendingPickRef.current = { value };
               setOpen(false);
             }}
           />
@@ -212,6 +232,7 @@ function PillPanel<T>({
                       key={row.id}
                       value={row.id}
                       data-row-id={row.id}
+                      aria-current={row.selected ? 'true' : undefined}
                       onSelect={() => onPick(row.value)}
                       className="h-9 gap-2.5 rounded-[10px] px-2.5 data-[selected=true]:bg-transparent"
                     >
@@ -229,11 +250,15 @@ function PillPanel<T>({
                         {row.isDefault ? t('Default') : ''}
                       </span>
                       <Check
+                        aria-hidden
                         className={cn(
                           'size-4 shrink-0 text-accent-9',
                           !row.selected && 'invisible',
                         )}
                       />
+                      {row.selected && (
+                        <span className="sr-only">{t('Current')}</span>
+                      )}
                     </CommandItem>
                   ))}
                 </div>

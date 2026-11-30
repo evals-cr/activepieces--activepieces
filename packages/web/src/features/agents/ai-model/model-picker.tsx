@@ -90,7 +90,7 @@ export function ModelPicker({
     return (
       <ModelPillPicker
         groups={pillView?.groups ?? []}
-        current={pillView?.current ?? pickAModel()}
+        current={pillView?.current ?? pickAModel({ warn: false })}
         isError={isError}
         onRetry={() => refetch()}
         onPick={onChange}
@@ -454,15 +454,13 @@ function modelPillView({
   const groups = [...creditGroup, ...tierGroup, ...keyGroups];
   const rows = groups.flatMap((group) => group.rows);
   const selected = rows.find((row) => row.selected);
-  const needsPick =
-    current.kind === 'empty' ||
-    current.kind === 'unavailable' ||
-    current.kind === 'hidden';
+  const blocked = current.kind === 'unavailable' || current.kind === 'hidden';
   return {
     groups,
-    current: needsPick
-      ? pickAModel()
-      : { label: current.label, icon: selected?.icon ?? null, warn: false },
+    current:
+      blocked || current.kind === 'empty'
+        ? pickAModel({ warn: blocked })
+        : { label: current.label, icon: selected?.icon ?? null, warn: false },
   };
 }
 
@@ -778,8 +776,30 @@ const CREDIT_TIERS: Partial<
   },
 };
 
-function pickAModel(): PillCurrent {
-  return { label: t('Pick a model'), icon: null, warn: true };
+function pickAModel({ warn }: { warn: boolean }): PillCurrent {
+  return { label: t('Pick a model'), icon: null, warn };
+}
+
+function choiceLabelOf({
+  options,
+  value,
+}: {
+  options: ModelOptions;
+  value: ModelChoice;
+}): string {
+  if (value.type === 'tier') {
+    return value.tierId;
+  }
+  const creditsTier = options.credits?.tiers.find(
+    (tier) => tier.id === value.modelId || tier.model.modelId === value.modelId,
+  );
+  return (
+    creditsTier?.label ??
+    aiProviderUtils
+      .getCuratedChatModels({ provider: value.provider })
+      ?.find((model) => model.id === value.modelId)?.label ??
+    value.modelId
+  );
 }
 
 type PillView = {
@@ -829,7 +849,17 @@ export const modelPickerUtils = {
     options: ModelOptions;
     value: ModelChoice | null;
   }): boolean =>
-    resolveCurrent({ options, shown: value }).kind === 'unavailable',
-  unavailableName: ({ value }: { value: ModelChoice | null }): string | null =>
-    isNil(value) || value.type === 'tier' ? null : value.modelId,
+    ['unavailable', 'hidden'].includes(
+      resolveCurrent({ options, shown: value }).kind,
+    ),
+  unavailableName: ({
+    options,
+    value,
+  }: {
+    options: ModelOptions;
+    value: ModelChoice | null;
+  }): string | null =>
+    isNil(value) || value.type === 'tier'
+      ? null
+      : choiceLabelOf({ options, value }),
 };

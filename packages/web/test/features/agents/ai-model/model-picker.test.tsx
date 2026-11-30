@@ -224,7 +224,7 @@ describe('modelPickerView', () => {
 });
 
 describe('modelPickerUtils.isUnavailable', () => {
-  it('blocks a pick that is gone, but not one the admin hid or a live one', () => {
+  it('blocks a pick that is gone or hidden by the admin, but not a live one', () => {
     const gone = {
       type: 'model',
       provider: AIProviderName.CUSTOM,
@@ -238,7 +238,7 @@ describe('modelPickerUtils.isUnavailable', () => {
         options: { ...options, keys: [], specificModelsHidden: true },
         value: gone,
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       modelPickerUtils.isUnavailable({
         options,

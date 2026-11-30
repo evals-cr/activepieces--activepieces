@@ -38,6 +38,7 @@ import {
 } from '@/features/chat/components/note-strip';
 import { chatDom } from '@/features/chat/lib/chat-dom';
 import { composerCarry } from '@/features/chat/lib/composer-carry';
+import { focusRing } from '@/features/chat/lib/focus-ring';
 import { pageContextUtils } from '@/features/chat/lib/page-context';
 import { useVoiceInput } from '@/features/chat/lib/use-voice-input';
 import { cn } from '@/lib/utils';
@@ -94,8 +95,14 @@ export function ChatInput({
   const [interimText, setInterimText] = useState('');
   const [queued, setQueued] = useState<QueuedMessage | null>(null);
   const [notice, setNotice] = useState<ComposerNotice | null>(null);
+  const [wasHolding, setWasHolding] = useState(holdQueued);
+  if (wasHolding !== holdQueued) {
+    setWasHolding(holdQueued);
+    if (!holdQueued && notice === 'heldForCard') setNotice(null);
+  }
   const lastHasInputRef = useRef(false);
   const shellRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const caretToEndRef = useRef(false);
   const activeQueued = queued?.chatSession === chatSession ? queued : null;
 
@@ -238,7 +245,11 @@ export function ChatInput({
 
   const handleSubmit = useCallback(() => {
     const text = value.trim();
-    if (!isNil(sendBlockedReason) || (!text && attachedFiles.length === 0)) {
+    if (
+      isRecording ||
+      !isNil(sendBlockedReason) ||
+      (!text && attachedFiles.length === 0)
+    ) {
       return;
     }
     if (isStreaming && !isNil(activeQueued)) {
@@ -259,6 +270,7 @@ export function ChatInput({
     handleValueChange('');
     setAttachedFiles([]);
   }, [
+    isRecording,
     isStreaming,
     value,
     attachedFiles,
@@ -274,7 +286,8 @@ export function ChatInput({
   }, []);
 
   const canSend = value.trim().length > 0 || attachedFiles.length > 0;
-  const sendOn = canSend && isNil(sendBlockedReason) && isNil(activeQueued);
+  const sendOn =
+    canSend && !isRecording && isNil(sendBlockedReason) && isNil(activeQueued);
   const showStop = isStreaming && onStop !== undefined;
 
   const showToolbar = !minimalUntilFocus || focused || value.trim().length > 0;
@@ -301,18 +314,22 @@ export function ChatInput({
       secondary={
         notice === 'alreadyQueued' ? undefined : t('Sends when the reply ends')
       }
+      dismissLabel={t('Cancel')}
       onDismiss={cancelQueued}
     >
       {notice === 'alreadyQueued'
         ? t('One message is already waiting. Cancel it to change it.')
-        : activeQueued.text}
-    </NoteStrip>
-  ) : notice === 'heldForCard' ? (
-    <NoteStrip key="held" icon={Info}>
-      {t('Moved back because the AI is waiting for your answer.')}
+        : queuedLabelOf({ queued: activeQueued })}
     </NoteStrip>
   ) : (
-    note ?? banner ?? null
+    note ??
+    (holdQueued && notice === 'heldForCard' ? (
+      <NoteStrip key="held" icon={Info}>
+        {t('Moved back because the AI is waiting for your answer.')}
+      </NoteStrip>
+    ) : null) ??
+    banner ??
+    null
   );
 
   return (
@@ -320,29 +337,28 @@ export function ChatInput({
       <AnimatePresence initial={false} mode="wait">
         {strip}
       </AnimatePresence>
-      <FileUpload onFilesAdded={handleFilesAdded} multiple>
+      <FileUpload onFilesAdded={handleFilesAdded} dropScope={boxRef} multiple>
         <ComposerSurface
+          boxRef={boxRef}
           minimal={minimal}
           isLoading={isStreaming}
           value={value}
           onValueChange={handleValueChange}
           onSubmit={handleSubmit}
         >
-          {attachedFiles.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              <AnimatePresence initial={false}>
-                {attachedFiles.map((file) => (
-                  <ComposerFileChip
-                    key={fileKeyOf({ file })}
-                    file={file}
-                    onRemove={() =>
-                      setAttachedFiles((prev) => prev.filter((f) => f !== file))
-                    }
-                  />
-                ))}
-              </AnimatePresence>
-            </div>
-          )}
+          <div className="flex flex-wrap gap-2 empty:hidden">
+            <AnimatePresence initial={false}>
+              {attachedFiles.map((file) => (
+                <ComposerFileChip
+                  key={fileKeyOf({ file })}
+                  file={file}
+                  onRemove={() =>
+                    setAttachedFiles((prev) => prev.filter((f) => f !== file))
+                  }
+                />
+              ))}
+            </AnimatePresence>
+          </div>
           {isRecording ? (
             <div
               className={cn(
@@ -432,14 +448,15 @@ export function ChatInput({
                   onClick={showStop ? onStop : handleSubmit}
                   disabled={!showStop && !sendOn}
                   className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-full text-white transition-colors duration-(--dur-micro) ease-[ease]',
+                    'flex size-8 shrink-0 items-center justify-center rounded-full text-on-accent transition-colors duration-(--dur-micro) ease-[ease]',
+                    focusRing,
                     showStop || sendOn
                       ? 'cursor-pointer bg-accent-9 hover:bg-accent-10'
                       : 'cursor-default bg-gray-5',
                   )}
                 >
                   {showStop ? (
-                    <span className="size-2.5 rounded-xs bg-white" />
+                    <span className="size-2.5 rounded-xs bg-on-accent" />
                   ) : (
                     <ArrowUp className="size-3.5" />
                   )}
@@ -455,10 +472,12 @@ export function ChatInput({
 
 function ComposerSurface({
   minimal,
+  boxRef,
   children,
   ...promptProps
 }: {
   minimal: boolean;
+  boxRef: React.Ref<HTMLDivElement>;
   children: React.ReactNode;
   isLoading: boolean;
   value: string;
@@ -469,6 +488,7 @@ function ComposerSurface({
   return (
     <PromptInput
       {...promptProps}
+      ref={boxRef}
       maxHeight={COMPOSER_MAX_HEIGHT_PX}
       className={cn(
         'flex flex-col gap-2 rounded-2xl border border-gray-6 bg-panel p-3 shadow-[0_2px_10px_-6px_rgb(13_13_13/0.08)] transition-colors duration-(--dur-micro) ease-[ease] hover:border-gray-8 focus-within:border-gray-8',
@@ -508,8 +528,10 @@ function ComposerTextarea({
 
 const INPUT_AREA_CLASS =
   'min-h-11 px-[7px] pt-1.5 text-base leading-5.5 sm:text-[15px]';
-const ICON_BUTTON_CLASS =
-  'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-11 transition-colors duration-(--dur-micro) ease-[ease]';
+const ICON_BUTTON_CLASS = cn(
+  'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-11 transition-colors duration-(--dur-micro) ease-[ease]',
+  focusRing,
+);
 const COMPOSER_MAX_HEIGHT_PX = 176;
 
 const fileKeys = new WeakMap<File, number>();
@@ -521,6 +543,13 @@ function fileKeyOf({ file }: { file: File }): number {
   nextFileKey += 1;
   fileKeys.set(file, nextFileKey);
   return nextFileKey;
+}
+
+function queuedLabelOf({ queued }: { queued: QueuedMessage }): string {
+  if (queued.text.length > 0) return queued.text;
+  return queued.files.length === 1
+    ? queued.files[0].name
+    : t('{count} files', { count: queued.files.length });
 }
 
 type QueuedMessage = {

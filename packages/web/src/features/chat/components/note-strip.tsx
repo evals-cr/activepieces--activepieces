@@ -3,6 +3,7 @@ import { LucideIcon, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ReactNode } from 'react';
 
+import { focusRing } from '@/features/chat/lib/focus-ring';
 import { MOTION } from '@/features/workspace/lib/chat-layout';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +13,7 @@ export function NoteStrip({
   children,
   secondary,
   trailing,
+  dismissLabel,
   onDismiss,
 }: NoteStripProps) {
   const reduced = useReducedMotion();
@@ -41,9 +43,12 @@ export function NoteStrip({
       {onDismiss !== undefined && (
         <button
           type="button"
-          aria-label={t('Cancel')}
+          aria-label={dismissLabel ?? t('Cancel')}
           onClick={onDismiss}
-          className="flex size-6 shrink-0 items-center justify-center rounded-md text-gray-10 transition-colors duration-(--dur-micro) ease-[ease] hover:text-gray-12"
+          className={cn(
+            'flex size-6 shrink-0 items-center justify-center rounded-md text-gray-10 transition-colors duration-(--dur-micro) ease-[ease] hover:text-gray-12',
+            focusRing,
+          )}
         >
           <X className="size-3" />
         </button>
@@ -63,7 +68,10 @@ export function NoteStripButton({
     <button
       type="button"
       onClick={onClick}
-      className="h-6.5 shrink-0 rounded-lg border border-gray-6 bg-panel px-2.5 text-xs text-gray-12 transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-2"
+      className={cn(
+        'h-6.5 shrink-0 rounded-lg border border-gray-6 bg-panel px-2.5 text-xs text-gray-12 transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-2',
+        focusRing,
+      )}
     >
       {children}
     </button>
@@ -95,5 +103,6 @@ type NoteStripProps = {
   children: ReactNode;
   secondary?: string;
   trailing?: ReactNode;
+  dismissLabel?: string;
   onDismiss?: () => void;
 };

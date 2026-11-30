@@ -70,24 +70,26 @@ export const UserMessage = memo(function UserMessage({
             </div>
           </Message>
         )}
-        <MessageActions
-          className={cn(
-            'justify-end mt-1 transition-opacity duration-(--dur-micro) ease-[ease]',
-            isLastMessage
-              ? 'opacity-100'
-              : 'opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100',
-          )}
-        >
-          <MessageAction tooltip={t('Copy')}>
-            <CopyButton
-              value={content}
-              variant="ghost"
-              size="icon-xs"
-              withoutTooltip
-              className="h-6 w-6"
-            />
-          </MessageAction>
-        </MessageActions>
+        {content.trim().length > 0 && (
+          <MessageActions
+            className={cn(
+              'justify-end mt-1 transition-opacity duration-(--dur-micro) ease-[ease]',
+              isLastMessage
+                ? 'opacity-100'
+                : 'opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100',
+            )}
+          >
+            <MessageAction tooltip={t('Copy')}>
+              <CopyButton
+                value={content}
+                variant="ghost"
+                size="icon-xs"
+                withoutTooltip
+                className="h-6 w-6"
+              />
+            </MessageAction>
+          </MessageActions>
+        )}
       </div>
     </motion.div>
   );

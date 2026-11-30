@@ -217,9 +217,13 @@ function ChatBoxContent({
       value: shownChoice,
     });
 
-  const unavailableModelName = pickUnavailable
-    ? modelPickerUtils.unavailableName({ value: shownChoice })
-    : null;
+  const unavailableModelName =
+    pickUnavailable && !isNil(modelOptions)
+      ? modelPickerUtils.unavailableName({
+          options: modelOptions,
+          value: shownChoice,
+        })
+      : null;
 
   const scrollToBottomRef = useRef<(() => void) | null>(null);
   const [hasSentMessage, setHasSentMessage] = useState(false);

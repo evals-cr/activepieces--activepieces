@@ -34,6 +34,7 @@ export function ChatCreditsAlert({
           variant="secondary"
         />
       }
+      dismissLabel={t('Dismiss')}
       onDismiss={isError ? undefined : onDismiss}
     >
       {message}
