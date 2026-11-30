@@ -28,6 +28,7 @@ export function ShowcaseCard({
   if (!streaming && tiles.length === 0) {
     return null;
   }
+  const isGrid = content.layout === 'grid';
 
   return (
     <motion.div
@@ -36,14 +37,21 @@ export function ShowcaseCard({
       transition={{ duration: MOTION.base, ease: MOTION.easeOut }}
     >
       <StatusCard className="motion-safe:animate-none">
-        {hasHeadline ? (
-          <StatusCardHeader title={content.headline} meta={content.subhead} />
-        ) : (
-          streaming && (
-            <div className="h-5 w-32 animate-pulse rounded-md bg-gray-3" />
-          )
-        )}
-        <div className="flex flex-wrap gap-2">
+        {isGrid &&
+          (hasHeadline ? (
+            <StatusCardHeader title={content.headline} meta={content.subhead} />
+          ) : (
+            streaming && (
+              <div className="h-5 w-32 animate-pulse rounded-md bg-gray-3" />
+            )
+          ))}
+        <div
+          className={
+            isGrid
+              ? 'grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2'
+              : 'flex flex-col gap-2'
+          }
+        >
           {tiles.map((tile, i) => (
             <ShowcaseTile
               key={i}

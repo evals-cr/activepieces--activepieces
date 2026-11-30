@@ -82,7 +82,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   message: ChatUIMessage;
   isStreaming: boolean;
   isLastMessage?: boolean;
-  onSendPrompt?: (text: string) => void;
+  onSendPrompt?: (text: string) => void | Promise<boolean>;
   claimedBuildIds?: ReadonlySet<string>;
   isResumed?: boolean;
   conversationId?: string | null;
@@ -279,7 +279,7 @@ function MessageBlocks({
   message: ChatUIMessage;
   toolCallMeta: Record<string, ToolCallMeta>;
   approveGate: (gateId: string, payload?: Record<string, unknown>) => void;
-  onSendPrompt?: (text: string) => void;
+  onSendPrompt?: (text: string) => void | Promise<boolean>;
   isAccordionOpen: boolean;
   setIsAccordionOpen: (open: boolean) => void;
   isResumed?: boolean;
@@ -504,6 +504,8 @@ function MessageBlocks({
                 <FlowBuildCard
                   buildId={block.buildId}
                   onSendPrompt={onSendPrompt}
+                  isStreaming={isStreaming}
+                  activityBlocks={children}
                   activity={
                     children.length > 0 ? (
                       <MessageBlocks

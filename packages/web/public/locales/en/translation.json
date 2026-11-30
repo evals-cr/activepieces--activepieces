@@ -1169,6 +1169,8 @@
   "New flow · 1 step": "New flow · 1 step",
   "New flow · {count} steps": "New flow · {count} steps",
   "Steps": "Steps",
+  "{seconds}s": "{seconds}s",
+  "{minutes}m {seconds}s": "{minutes}m {seconds}s",
   "Open in builder": "Open in builder",
   "The AI finished editing this flow.": "The AI finished editing this flow.",
   "The AI finished editing this table.": "The AI finished editing this table.",

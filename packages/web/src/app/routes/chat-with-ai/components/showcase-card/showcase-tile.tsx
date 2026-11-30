@@ -32,9 +32,9 @@ export function ShowcaseTile({
   const clickable = Boolean(tile.title) && Boolean(onSendPrompt);
 
   const className = cn(
-    'flex min-w-0 grow basis-75 items-center gap-3 rounded-[10px] border border-gray-5 px-3 py-2.5 text-left',
+    'flex min-w-0 items-center gap-3 rounded-[10px] border border-gray-5 px-3 py-2.5 text-left',
     clickable &&
-      'cursor-pointer transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-3',
+      'cursor-pointer outline-none transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-3 focus-visible:ring-1 focus-visible:ring-gray-8',
   );
 
   const iconPending = streaming && !tile.app && !tile.icon;
