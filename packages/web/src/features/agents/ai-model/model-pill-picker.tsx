@@ -112,7 +112,7 @@ export function ModelPillPicker<T>({
           </PanelMessage>
         ) : groups.length === 0 ? (
           <PanelMessage title={t('No models yet')}>
-            <span className="text-[13px] leading-5 text-gray-11">
+            <span className="flex h-7 items-center text-[13px] leading-5 text-gray-11">
               {t('Ask your admin to add an AI provider.')}
             </span>
           </PanelMessage>
@@ -156,6 +156,7 @@ function PillPanel<T>({
       ),
     }))
     .filter((group) => group.rows.length > 0);
+  const noMatch = visibleGroups.length === 0;
   const showHeadings = visibleGroups.length > 1;
   const active = rows.find((row) => row.id === highlighted);
 
@@ -201,8 +202,8 @@ function PillPanel<T>({
           className="h-full py-0 text-gray-12 placeholder:text-gray-9"
         />
       )}
-      {visibleGroups.length === 0 ? (
-        <div className="flex h-[120px] flex-col items-center justify-center gap-2.5 px-5 text-center">
+      {noMatch ? (
+        <div className="flex h-[292px] flex-col items-center justify-center gap-2.5 px-5 text-center">
           <span className="text-sm leading-5 text-gray-12">
             {t('No models match "{query}"', { query: search.trim() })}
           </span>
@@ -211,100 +212,102 @@ function PillPanel<T>({
           </span>
         </div>
       ) : (
-        <>
-          <CommandList
-            className={cn(
-              'max-h-none',
-              searchable ? 'h-[292px] overflow-y-auto' : 'overflow-y-hidden',
-            )}
-          >
-            <div className="relative flex flex-col gap-0.5 p-1.5">
-              <div
-                ref={highlightRef}
-                aria-hidden
-                className="pointer-events-none absolute inset-x-1.5 top-0 h-9 rounded-[10px] bg-gray-3 opacity-0"
-              />
-              {visibleGroups.map((group, index) => (
-                <div key={group.id} className="flex flex-col gap-0.5">
-                  {showHeadings && (
-                    <div
+        <CommandList
+          className={cn(
+            'max-h-none outline-hidden',
+            searchable ? 'h-[292px] overflow-y-auto' : 'overflow-y-hidden',
+          )}
+        >
+          <div className="relative flex flex-col gap-0.5 p-1.5">
+            <div
+              ref={highlightRef}
+              aria-hidden
+              className="pointer-events-none absolute inset-x-1.5 top-0 h-9 rounded-[10px] bg-gray-3 opacity-0"
+            />
+            {visibleGroups.map((group, index) => (
+              <div key={group.id} className="flex flex-col gap-0.5">
+                {showHeadings && (
+                  <div
+                    className={cn(
+                      'flex h-7 items-end px-2.5 pb-0.5 text-xs leading-4 font-medium text-gray-10',
+                      index === 0 ? 'pt-1' : 'pt-2',
+                    )}
+                  >
+                    <span className="truncate">{group.heading}</span>
+                  </div>
+                )}
+                {group.rows.map((row) => (
+                  <CommandItem
+                    key={row.id}
+                    value={row.id}
+                    data-row-id={row.id}
+                    aria-current={row.selected ? 'true' : undefined}
+                    onSelect={() => onPick(row.value)}
+                    className="h-9 gap-2.5 rounded-[10px] px-2.5 data-[selected=true]:bg-transparent"
+                  >
+                    <PillIconView icon={row.icon} size="row" />
+                    <span
                       className={cn(
-                        'flex h-7 items-end px-2.5 pb-0.5 text-xs leading-4 font-medium text-gray-10',
-                        index === 0 ? 'pt-1' : 'pt-2',
+                        'min-w-0 flex-1 truncate text-sm leading-5',
+                        row.selected && 'font-medium',
                       )}
+                      title={row.name}
                     >
-                      <span className="truncate">{group.heading}</span>
-                    </div>
-                  )}
-                  {group.rows.map((row) => (
-                    <CommandItem
-                      key={row.id}
-                      value={row.id}
-                      data-row-id={row.id}
-                      aria-current={row.selected ? 'true' : undefined}
-                      onSelect={() => onPick(row.value)}
-                      className="h-9 gap-2.5 rounded-[10px] px-2.5 data-[selected=true]:bg-transparent"
-                    >
-                      <PillIconView icon={row.icon} size="row" />
-                      <span
-                        className={cn(
-                          'min-w-0 flex-1 truncate text-sm leading-5',
-                          row.selected && 'font-medium',
-                        )}
-                        title={row.name}
-                      >
-                        {row.name}
-                      </span>
-                      <span className="w-14 shrink-0 text-right text-xs leading-4 text-gray-10">
-                        {row.isDefault ? t('Default') : ''}
-                      </span>
-                      <Check
-                        aria-hidden
-                        className={cn(
-                          'size-4 shrink-0 text-accent-9',
-                          !row.selected && 'invisible',
-                        )}
-                      />
-                      {row.selected && (
-                        <span className="sr-only">{t('Current')}</span>
+                      {row.name}
+                    </span>
+                    <span className="w-14 shrink-0 text-right text-xs leading-4 text-gray-10">
+                      {row.isDefault ? t('Default') : ''}
+                    </span>
+                    <Check
+                      aria-hidden
+                      className={cn(
+                        'size-4 shrink-0 text-accent-9',
+                        !row.selected && 'invisible',
                       )}
-                    </CommandItem>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </CommandList>
-          <div
-            aria-live="polite"
-            className="grid border-t border-gray-5 bg-gray-1 px-4 pt-3 pb-3.5"
-          >
-            {rows.map((row) => (
-              <div
-                key={row.id}
-                aria-hidden={row.id !== active?.id}
-                className={cn(
-                  'col-start-1 row-start-1 flex min-w-0 flex-col gap-1 transition-opacity duration-(--dur-fast) ease-(--ease-ap-out) motion-reduce:transition-none',
-                  row.id === active?.id ? 'opacity-100' : 'opacity-0',
-                )}
-              >
-                <span className="line-clamp-3 text-[13px] leading-5 text-gray-12">
-                  {row.footer.title}
-                </span>
-                {row.footer.facts !== '' && (
-                  <span className="truncate text-xs leading-4.5 text-gray-10">
-                    {row.footer.facts}
-                  </span>
-                )}
-                {row.footer.capabilities !== '' && (
-                  <span className="truncate text-xs leading-4.5 text-gray-11">
-                    {row.footer.capabilities}
-                  </span>
-                )}
+                    />
+                    {row.selected && (
+                      <span className="sr-only">{t('Current')}</span>
+                    )}
+                  </CommandItem>
+                ))}
               </div>
             ))}
           </div>
-        </>
+        </CommandList>
       )}
+      <div
+        aria-live="polite"
+        aria-hidden={noMatch}
+        className={cn(
+          'grid border-t border-gray-5 bg-gray-1 px-4 pt-3 pb-3.5',
+          noMatch && 'invisible',
+        )}
+      >
+        {rows.map((row) => (
+          <div
+            key={row.id}
+            aria-hidden={row.id !== active?.id}
+            className={cn(
+              'col-start-1 row-start-1 flex min-w-0 flex-col gap-1 transition-opacity duration-(--dur-fast) ease-(--ease-ap-out) motion-reduce:transition-none',
+              row.id === active?.id ? 'opacity-100' : 'opacity-0',
+            )}
+          >
+            <span className="line-clamp-3 text-[13px] leading-5 text-gray-12">
+              {row.footer.title}
+            </span>
+            {row.footer.facts !== '' && (
+              <span className="truncate text-xs leading-4.5 text-gray-10">
+                {row.footer.facts}
+              </span>
+            )}
+            {row.footer.capabilities !== '' && (
+              <span className="truncate text-xs leading-4.5 text-gray-11">
+                {row.footer.capabilities}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
     </Command>
   );
 }
@@ -341,7 +344,7 @@ function PillIconView({
           box,
         )}
       >
-        <LogoPlate src={icon.logoUrl} alt={icon.name} size="xxs" tint />
+        <LogoPlate src={icon.logoUrl} alt={icon.name} size="xxs" />
       </span>
     );
   }

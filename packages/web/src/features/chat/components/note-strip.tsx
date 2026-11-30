@@ -15,13 +15,14 @@ export function NoteStrip({
   trailing,
   dismissLabel,
   onDismiss,
+  truncate = false,
 }: NoteStripProps) {
   const reduced = useReducedMotion();
   return (
     <motion.div
       role="status"
       aria-live="polite"
-      className="flex h-9 w-full min-w-0 shrink-0 items-center gap-2 rounded-xl bg-gray-3 pr-2 pl-[18px]"
+      className="flex min-h-9 w-full min-w-0 shrink-0 items-center gap-2 rounded-xl bg-gray-3 py-[9px] pr-2 pl-[18px]"
       {...noteStripMotion(reduced)}
     >
       <Icon
@@ -31,7 +32,12 @@ export function NoteStrip({
           tone === 'warning' ? 'text-warning-11' : 'text-gray-10',
         )}
       />
-      <span className="min-w-0 flex-1 truncate text-[13px] leading-4.5 text-gray-12">
+      <span
+        className={cn(
+          'min-w-0 flex-1 text-[13px] leading-4.5 text-gray-12',
+          truncate ? 'truncate' : 'break-words',
+        )}
+      >
         {children}
       </span>
       {secondary !== undefined && (
@@ -105,4 +111,5 @@ type NoteStripProps = {
   trailing?: ReactNode;
   dismissLabel?: string;
   onDismiss?: () => void;
+  truncate?: boolean;
 };

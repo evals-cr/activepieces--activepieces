@@ -311,6 +311,7 @@ export function ChatInput({
     <NoteStrip
       key="queued"
       icon={Clock}
+      truncate
       secondary={
         notice === 'alreadyQueued' ? undefined : t('Sends when the reply ends')
       }
@@ -346,8 +347,8 @@ export function ChatInput({
           onValueChange={handleValueChange}
           onSubmit={handleSubmit}
         >
-          <div className="flex flex-wrap gap-2 empty:hidden">
-            <AnimatePresence initial={false}>
+          <div className="relative flex flex-wrap gap-2 empty:hidden">
+            <AnimatePresence initial={false} mode="popLayout">
               {attachedFiles.map((file) => (
                 <ComposerFileChip
                   key={fileKeyOf({ file })}

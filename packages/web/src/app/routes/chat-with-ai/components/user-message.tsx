@@ -37,7 +37,7 @@ export const UserMessage = memo(function UserMessage({
       } =>
         p.type === 'file' && 'filename' in p && typeof p.filename === 'string',
     )
-    .map((p) => ({ name: p.filename, mediaType: p.mediaType }));
+    .map((p) => ({ name: p.filename, mediaType: p.mediaType, url: p.url }));
 
   const isFromHistory = message.id.startsWith('hist-');
 
@@ -56,6 +56,7 @@ export const UserMessage = memo(function UserMessage({
                 key={`${index}-${file.name}`}
                 name={file.name}
                 mediaType={file.mediaType}
+                url={file.url}
               />
             ))}
           </div>

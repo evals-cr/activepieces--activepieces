@@ -23,6 +23,8 @@ export function ComposerFileChip({
     <motion.div
       className="flex h-12 items-center gap-2.5 rounded-[10px] border border-gray-6 bg-panel pr-2 pl-1.5"
       onClick={(event) => event.stopPropagation()}
+      layout={reduced ? false : 'position'}
+      transition={{ layout: { duration: MOTION.fast, ease: 'easeInOut' } }}
       initial={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
       animate={{
         opacity: 1,
@@ -73,17 +75,27 @@ export function ComposerFileChip({
 export function SentFileChip({
   name,
   mediaType,
+  url,
 }: {
   name: string;
   mediaType: string;
+  url: string;
 }) {
   const kind = fileUtils.kindOf({ name, mediaType });
   return (
     <div className="flex items-center gap-2.5 rounded-[10px] border border-gray-6 bg-panel py-1.5 pr-3 pl-1.5">
-      <FileIconThumb
-        icon={kind.icon}
-        className="size-9 rounded-lg border border-gray-5 bg-gray-3"
-      />
+      {kind.isImage ? (
+        <img
+          src={url}
+          alt=""
+          className="size-9 shrink-0 rounded-lg border border-gray-5 bg-gray-3 object-cover"
+        />
+      ) : (
+        <FileIconThumb
+          icon={kind.icon}
+          className="size-9 rounded-lg border border-gray-5 bg-gray-3"
+        />
+      )}
       <div className="flex min-w-0 max-w-[180px] flex-col">
         <TextWithTooltip tooltipMessage={name}>
           <span className="truncate text-sm leading-5 text-gray-12">

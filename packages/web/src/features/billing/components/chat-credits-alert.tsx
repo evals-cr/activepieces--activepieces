@@ -30,8 +30,8 @@ export function ChatCreditsAlert({
       tone={isError ? 'warning' : 'info'}
       trailing={
         <CreditsActionButton
-          className="h-6.5 shrink-0 rounded-lg px-2.5 text-xs"
-          variant="secondary"
+          className="h-6.5 shrink-0 gap-1.5 rounded-lg bg-panel px-2.5 text-xs enabled:hover:bg-gray-2 [&_svg]:size-3.5"
+          variant="outline"
         />
       }
       dismissLabel={t('Dismiss')}
