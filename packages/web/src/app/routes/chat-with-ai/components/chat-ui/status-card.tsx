@@ -1,25 +1,20 @@
 import { LucideIcon, Plug } from 'lucide-react';
-import { motion } from 'motion/react';
 import { ReactNode } from 'react';
 
 import { LogoPlate } from '@/components/custom/logo-plate';
 import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
-import { MOTION } from '@/features/workspace/lib/chat-layout';
 import { cn } from '@/lib/utils';
 
 export function StatusCard({ className, children }: StatusCardProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 4, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: MOTION.base, ease: MOTION.easeOut }}
+    <div
       className={cn(
-        'flex min-w-0 flex-col gap-3 rounded-xl border border-gray-6 bg-panel p-4',
+        'flex min-w-0 flex-col gap-3 rounded-xl border border-gray-6 bg-panel p-4 motion-safe:animate-chat-enter',
         className,
       )}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 

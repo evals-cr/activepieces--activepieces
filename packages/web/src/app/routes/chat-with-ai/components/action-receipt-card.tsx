@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 
 import { normalizePieceName } from '../lib/message-parsers';
 
+import { CardEnter } from './chat-ui/card-enter';
 import { cardMeta } from './chat-ui/card-meta';
 import { ChatStatusText } from './chat-ui/chat-status';
 import {
@@ -26,9 +27,11 @@ import { KeyValueWell, TextWell } from './chat-ui/value-well';
 export function ActionReceiptCard({
   receipt,
   inGroup,
+  animate = false,
 }: {
   receipt: ActionReceiptEvent;
   inGroup?: boolean;
+  animate?: boolean;
 }) {
   const failed = receipt.status === 'failed';
   const output = tryParseJson(receipt.output);
@@ -72,27 +75,33 @@ export function ActionReceiptCard({
   );
 
   if (!foldable) {
-    return <StatusCard>{header}</StatusCard>;
+    return (
+      <CardEnter animate={animate}>
+        <StatusCard className="motion-safe:animate-none">{header}</StatusCard>
+      </CardEnter>
+    );
   }
 
   return (
-    <StatusCard>
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger asChild>
-          <button
-            type="button"
-            className="block w-full rounded-lg text-start outline-none focus-visible:ring-1 focus-visible:ring-gray-8"
-          >
-            {header}
-          </button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
-          <div className="pt-3">
-            <Detail detail={detail} />
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
-    </StatusCard>
+    <CardEnter animate={animate}>
+      <StatusCard className="motion-safe:animate-none">
+        <Collapsible open={open} onOpenChange={setOpen}>
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              className="block w-full rounded-lg text-start outline-none focus-visible:ring-1 focus-visible:ring-gray-8"
+            >
+              {header}
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none">
+            <div className="pt-3">
+              <Detail detail={detail} />
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </StatusCard>
+    </CardEnter>
   );
 }
 

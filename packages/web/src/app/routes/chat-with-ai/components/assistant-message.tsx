@@ -30,7 +30,9 @@ import { cn } from '@/lib/utils';
 
 import {
   buildMessageBlocks,
+  countFailedReceipts,
   getLastThinkingSegment,
+  isCardGroupOpenByDefault,
   MessageBlock,
   OutcomeCardBlock,
 } from '../lib/message-blocks';
@@ -463,6 +465,7 @@ function MessageBlocks({
                 <BatchProgressCard
                   progress={block.data}
                   pieceName={block.pieceName}
+                  animate={isStreaming}
                 />
               </div>
             );
@@ -484,7 +487,11 @@ function MessageBlocks({
                 key={`card-${block.kind}-${block.toolCallId}`}
                 className="py-2"
               >
-                <OutcomeCard block={block} toolCallMeta={toolCallMeta} />
+                <OutcomeCard
+                  block={block}
+                  toolCallMeta={toolCallMeta}
+                  animate={isStreaming}
+                />
               </div>
             );
           case 'card-group':
@@ -543,16 +550,24 @@ function OutcomeCard({
   block,
   toolCallMeta,
   inGroup,
+  animate,
 }: {
   block: OutcomeCardBlock;
   toolCallMeta: Record<string, ToolCallMeta>;
   inGroup?: boolean;
+  animate?: boolean;
 }) {
   switch (block.kind) {
     case 'action-receipt': {
       const receipt = toolCallMeta[block.toolCallId]?.actionReceipt;
       if (!receipt) return null;
-      return <ActionReceiptCard receipt={receipt} inGroup={inGroup} />;
+      return (
+        <ActionReceiptCard
+          receipt={receipt}
+          inGroup={inGroup}
+          animate={animate}
+        />
+      );
     }
     case 'image': {
       const image = toolCallMeta[block.toolCallId]?.image;
@@ -582,14 +597,10 @@ function CardGroup({
   cards: OutcomeCardBlock[];
   toolCallMeta: Record<string, ToolCallMeta>;
 }) {
-  const failed = cards.filter(
-    (card) =>
-      card.kind === 'action-receipt' &&
-      toolCallMeta[card.toolCallId]?.actionReceipt?.status === 'failed',
-  ).length;
+  const failed = countFailedReceipts({ cards, toolCallMeta });
   const receiptsOnly = cards.every((card) => card.kind === 'action-receipt');
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
-  const open = userOpen ?? (receiptsOnly && failed > 0);
+  const open = userOpen ?? isCardGroupOpenByDefault({ cards, toolCallMeta });
   const summary = [
     cards.length - failed > 0 &&
       t('{count} done', { count: cards.length - failed }),
@@ -640,7 +651,7 @@ function CardGroup({
             </button>
           </CollapsibleTrigger>
         )}
-        <CollapsibleContent className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down overflow-hidden motion-reduce:animate-none">
+        <CollapsibleContent className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down overflow-hidden motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none">
           <div
             className={cn(
               'flex flex-col gap-2',

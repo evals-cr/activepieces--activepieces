@@ -62,42 +62,49 @@ function ValueRow({ label, value }: { label: string; value: unknown }) {
   const { overflowing, ref } = useOverflow(!expanded && !structured);
   const id = useId();
 
+  const showPreview = expanded && html;
+
   return (
-    <div className="flex gap-3 border-b border-gray-4 px-3 py-2.5 last:border-b-0">
-      <TextWithTooltip tooltipMessage={label}>
-        <div className="w-28 shrink-0 text-sm break-normal text-gray-11">
-          {label}
+    <div className="border-b border-gray-4 px-3 py-2.5 last:border-b-0">
+      <div className="flex gap-3">
+        <TextWithTooltip tooltipMessage={label}>
+          <div className="w-28 shrink-0 text-sm break-normal text-gray-11">
+            {label}
+          </div>
+        </TextWithTooltip>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+          {structured ? (
+            <TextWithTooltip tooltipMessage={text}>
+              <div className="w-full text-sm text-gray-12">{text}</div>
+            </TextWithTooltip>
+          ) : (
+            !showPreview && (
+              <div
+                ref={ref}
+                id={id}
+                className={cn(
+                  'w-full break-words whitespace-pre-line text-sm text-gray-12',
+                  !expanded && 'line-clamp-2',
+                )}
+              >
+                {expanded ? text : collapseBlankLines(text)}
+              </div>
+            )
+          )}
+          {!structured && (overflowing || expanded) && (
+            <ToggleButton
+              expanded={expanded}
+              controls={id}
+              onToggle={() => setExpanded((open) => !open)}
+            />
+          )}
         </div>
-      </TextWithTooltip>
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-        {structured ? (
-          <TextWithTooltip tooltipMessage={text}>
-            <div className="w-full text-sm text-gray-12">{text}</div>
-          </TextWithTooltip>
-        ) : expanded && html ? (
-          <div id={id} className="w-full">
-            <HtmlPreview html={text} />
-          </div>
-        ) : (
-          <div
-            ref={ref}
-            id={id}
-            className={cn(
-              'w-full break-words whitespace-pre-line text-sm text-gray-12',
-              !expanded && 'line-clamp-2',
-            )}
-          >
-            {text}
-          </div>
-        )}
-        {!structured && (overflowing || expanded) && (
-          <ToggleButton
-            expanded={expanded}
-            controls={id}
-            onToggle={() => setExpanded((open) => !open)}
-          />
-        )}
       </div>
+      {showPreview && (
+        <div id={id} className="mt-2.5 w-full">
+          <HtmlPreview html={text} allowOpenInNewTab={false} />
+        </div>
+      )}
     </div>
   );
 }
@@ -145,6 +152,10 @@ function useOverflow(active: boolean) {
     [active],
   );
   return { overflowing, ref };
+}
+
+function collapseBlankLines(value: string): string {
+  return value.replace(/\n[^\S\n]*(\n[^\S\n]*)+/g, '\n');
 }
 
 function looksLikeHtml(value: string): boolean {

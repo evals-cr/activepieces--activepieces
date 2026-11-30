@@ -36,10 +36,12 @@ export function HtmlPreview({
   html,
   label,
   fileName = 'template',
+  allowOpenInNewTab = true,
 }: {
   html: string;
   label?: string;
   fileName?: string;
+  allowOpenInNewTab?: boolean;
 }) {
   const [tab, setTab] = useState<'preview' | 'code'>('preview');
   const blobUrlRef = useRef<string | null>(null);
@@ -59,11 +61,13 @@ export function HtmlPreview({
 
   const actions = (
     <>
-      <PreviewIconButton
-        icon={ExternalLink}
-        label={t('Open in new tab')}
-        onClick={openInNewTab}
-      />
+      {allowOpenInNewTab && (
+        <PreviewIconButton
+          icon={ExternalLink}
+          label={t('Open in new tab')}
+          onClick={openInNewTab}
+        />
+      )}
       <CopyButton value={html} variant="ghost" size="icon-sm" />
       <DownloadButton
         fileName={fileName}

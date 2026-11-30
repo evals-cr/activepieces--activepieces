@@ -1,6 +1,6 @@
 import { ActionPreviewEvent } from '@activepieces/shared';
 import { t } from 'i18next';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { piecesHooks } from '@/features/pieces/hooks/pieces-hooks';
 
 import { normalizePieceName } from '../lib/message-parsers';
 
+import { CardEnter } from './chat-ui/card-enter';
 import { cardMeta } from './chat-ui/card-meta';
 import {
   StatusCard,
@@ -17,18 +18,23 @@ import {
 } from './chat-ui/status-card';
 import { KeyValueWell } from './chat-ui/value-well';
 
-export function ActionPreviewCard({
+export function ActionPreviewCard(props: ActionPreviewCardProps) {
+  return (
+    <CardEnter animate>
+      <ActionPreviewBody {...props} />
+    </CardEnter>
+  );
+}
+
+function ActionPreviewBody({
   preview,
   onRun,
   onCancel,
-}: {
-  preview: ActionPreviewEvent;
-  onRun: () => void;
-  onCancel: () => void;
-}) {
+}: ActionPreviewCardProps) {
   const [submitted, setSubmitted] = useState(false);
   const submittedRef = useRef(false);
   const [showAll, setShowAll] = useState(false);
+  const tableId = useId();
   const { summary } = piecesHooks.usePieceSummary({
     name: normalizePieceName(preview.pieceName),
   });
@@ -53,7 +59,7 @@ export function ActionPreviewCard({
   };
 
   return (
-    <StatusCard className="chat-question-gradient-border border-transparent shadow-glow-primary">
+    <StatusCard className="chat-question-gradient-border border-transparent shadow-glow-primary motion-safe:animate-none">
       <StatusCardHeader
         tile={
           preview.pieceName ? (
@@ -82,9 +88,12 @@ export function ActionPreviewCard({
               samples={samples}
               open={showAll}
               onOpenChange={setShowAll}
+              contentId={tableId}
             />
           )
-        : entries.length > 0 && <KeyValueWell entries={entries} />}
+        : entries.length > 0 && (
+            <KeyValueWell entries={entries} className="max-h-[50vh]" />
+          )}
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
         {showCount || canExpand ? (
@@ -101,6 +110,7 @@ export function ActionPreviewCard({
               <button
                 type="button"
                 aria-expanded={showAll}
+                aria-controls={tableId}
                 onClick={() => setShowAll((open) => !open)}
                 className="rounded-sm text-sm font-medium text-accent-11 outline-none focus-visible:ring-1 focus-visible:ring-gray-8"
               >
@@ -139,10 +149,18 @@ export function ActionPreviewCard({
   );
 }
 
-function BatchTable({ samples, open, onOpenChange }: BatchTableProps) {
+function BatchTable({
+  samples,
+  open,
+  onOpenChange,
+  contentId,
+}: BatchTableProps) {
   const columns = unionKeys(samples);
   const minWidth =
-    COLUMN_WIDTHS.reduce((sum, width) => sum + width, 0) +
+    COLUMN_WIDTHS.slice(0, columns.length).reduce(
+      (sum, width) => sum + width,
+      0,
+    ) +
     Math.max(columns.length - COLUMN_WIDTHS.length, 0) * REST_COLUMN_WIDTH;
   const head = samples.slice(0, COLLAPSED_ROWS);
   const rest = samples.slice(COLLAPSED_ROWS);
@@ -156,7 +174,10 @@ function BatchTable({ samples, open, onOpenChange }: BatchTableProps) {
         <RowsTable columns={columns} rows={head} />
         {rest.length > 0 && (
           <Collapsible open={open} onOpenChange={onOpenChange}>
-            <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
+            <CollapsibleContent
+              id={contentId}
+              className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none"
+            >
               <RowsTable columns={columns} rows={rest} />
             </CollapsibleContent>
           </Collapsible>
@@ -222,7 +243,7 @@ function unionKeys(samples: Record<string, unknown>[]): string[] {
   const keys: string[] = [];
   for (const sample of samples) {
     for (const key of Object.keys(sample)) {
-      if (!keys.includes(key)) keys.push(key);
+      if (key !== 'auth' && !keys.includes(key)) keys.push(key);
     }
   }
   return keys;
@@ -238,10 +259,17 @@ const MAX_VERB_LENGTH = 24;
 const COLUMN_WIDTHS = [220, 110, 110];
 const REST_COLUMN_WIDTH = 110;
 
+type ActionPreviewCardProps = {
+  preview: ActionPreviewEvent;
+  onRun: () => void;
+  onCancel: () => void;
+};
+
 type BatchTableProps = {
   samples: Record<string, unknown>[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  contentId: string;
 };
 
 type RowsTableProps = {

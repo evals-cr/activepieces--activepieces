@@ -1,13 +1,15 @@
 import { BatchProgressData } from '@activepieces/shared';
 import { t } from 'i18next';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { piecesHooks } from '@/features/pieces/hooks/pieces-hooks';
+import { statusColors } from '@/lib/status-colors';
 import { ChatStatus } from '@/lib/statuses';
 import { cn } from '@/lib/utils';
 
 import { normalizePieceName } from '../lib/message-parsers';
 
+import { CardEnter } from './chat-ui/card-enter';
 import { cardMeta } from './chat-ui/card-meta';
 import { ChatStatusText } from './chat-ui/chat-status';
 import {
@@ -19,9 +21,11 @@ import {
 export function BatchProgressCard({
   progress,
   pieceName,
+  animate,
 }: {
   progress: BatchProgressData;
   pieceName?: string;
+  animate: boolean;
 }) {
   const { summary } = piecesHooks.usePieceSummary({
     name: normalizePieceName(pieceName ?? ''),
@@ -32,40 +36,40 @@ export function BatchProgressCard({
     .sort((a, b) => a.index - b.index);
 
   return (
-    <StatusCard>
-      <StatusCardHeader
-        tile={<StatusCardTile kind="app" summary={summary} />}
-        title={progress.label}
-        meta={cardMeta.join([summary?.displayName, progressText(progress)])}
-        trailing={<BatchStatus progress={progress} />}
-      />
-      <SplitBar progress={progress} />
-      {progress.done && hasFailures && <FailedRows results={failedResults} />}
-    </StatusCard>
+    <CardEnter animate={animate}>
+      <StatusCard className="motion-safe:animate-none">
+        <StatusCardHeader
+          tile={<StatusCardTile kind="app" summary={summary} />}
+          title={progress.label}
+          meta={cardMeta.join([summary?.displayName, progressText(progress)])}
+          trailing={<BatchStatus progress={progress} />}
+        />
+        <SplitBar progress={progress} />
+        {progress.done && hasFailures && <FailedRows results={failedResults} />}
+      </StatusCard>
+    </CardEnter>
   );
 }
 
 function BatchStatus({ progress }: { progress: BatchProgressData }) {
-  if (!progress.done) {
-    return (
-      <span role="status">
+  return (
+    <span role="status">
+      {!progress.done ? (
         <ChatStatusText status={ChatStatus.WORKING}>
           {t('{count} of {total}', {
             count: progress.completed,
             total: progress.total,
           })}
         </ChatStatusText>
-      </span>
-    );
-  }
-  if (progress.failed > 0) {
-    return (
-      <ChatStatusText status={ChatStatus.FAILED}>
-        {t('{count} failed', { count: progress.failed })}
-      </ChatStatusText>
-    );
-  }
-  return <ChatStatusText status={ChatStatus.DONE} />;
+      ) : progress.failed > 0 ? (
+        <ChatStatusText status={ChatStatus.FAILED}>
+          {t('{count} failed', { count: progress.failed })}
+        </ChatStatusText>
+      ) : (
+        <ChatStatusText status={ChatStatus.DONE} />
+      )}
+    </span>
+  );
 }
 
 function progressText(progress: BatchProgressData): string | undefined {
@@ -95,8 +99,14 @@ function SplitBar({ progress }: { progress: BatchProgressData }) {
       aria-valuenow={progress.completed}
       className="flex gap-0.5 pt-1"
     >
-      <BarSegment count={progress.succeeded} className="bg-success-9" />
-      <BarSegment count={progress.failed} className="bg-danger-9" />
+      <BarSegment
+        count={progress.succeeded}
+        className={cn('bg-current', statusColors.of(ChatStatus.DONE).solid)}
+      />
+      <BarSegment
+        count={progress.failed}
+        className={cn('bg-current', statusColors.of(ChatStatus.FAILED).solid)}
+      />
       <BarSegment count={pending} className="bg-gray-4" />
     </div>
   );
@@ -125,9 +135,10 @@ function FailedRows({ results }: { results: BatchProgressData['results'] }) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? results : results.slice(0, VISIBLE_FAILED_ROWS);
   const hidden = results.length > VISIBLE_FAILED_ROWS;
+  const listId = useId();
 
   return (
-    <div className="flex flex-col">
+    <div id={listId} className="flex flex-col">
       {visible.map((r) => (
         <div
           key={r.index}
@@ -136,7 +147,12 @@ function FailedRows({ results }: { results: BatchProgressData['results'] }) {
           <span className="w-16 shrink-0 text-sm text-gray-12">
             {t('Item {number}', { number: r.index + 1 })}
           </span>
-          <span className="min-w-0 flex-1 break-words text-end text-sm text-danger-11">
+          <span
+            className={cn(
+              'min-w-0 flex-1 break-words text-end text-sm',
+              statusColors.of(ChatStatus.FAILED).text,
+            )}
+          >
             {cleanErrorText(r.error ?? t('Unknown error'))}
           </span>
         </div>
@@ -144,6 +160,8 @@ function FailedRows({ results }: { results: BatchProgressData['results'] }) {
       {hidden && (
         <button
           type="button"
+          aria-expanded={expanded}
+          aria-controls={listId}
           onClick={() => setExpanded((open) => !open)}
           className="self-start pt-2.5 text-sm font-medium text-accent-11 outline-none focus-visible:ring-1 focus-visible:ring-gray-8"
         >

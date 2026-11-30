@@ -123,15 +123,19 @@ export function buildMessageBlocks({
     // own live progress, so skip those too.
     const cardKind = chatPartUtils.getPendingCardKind(toolName);
     const finishedWithoutCard = p.state === 'output-available';
+    const hasLiveBatch =
+      isLiveBatch({ state: p.state, isStreaming }) &&
+      !!toolCallMeta[toolCallId]?.batchProgress;
+    const hadBatch = !!toolCallMeta[toolCallId]?.batchProgress;
     if (
-      isStreaming &&
+      (isStreaming || hadBatch) &&
       cardKind &&
       !finishedWithoutCard &&
-      !toolCallMeta[toolCallId]?.batchProgress
+      !hasLiveBatch
     ) {
       const state = p.state;
       const phase: CardSkeletonPhase =
-        state === 'output-error' || state === 'output-denied'
+        !isStreaming || state === 'output-error' || state === 'output-denied'
           ? 'failed'
           : 'pending';
       result.push({
@@ -245,7 +249,7 @@ export function buildMessageBlocks({
       if (toolName === 'ap_execute_action') {
         const toolCallId = chatPartUtils.getToolCallId(p);
         const liveProgress =
-          p.state === 'output-available' || !toolCallId
+          !toolCallId || !isLiveBatch({ state: p.state, isStreaming })
             ? undefined
             : toolCallMeta[toolCallId]?.batchProgress;
         const batchPart =
@@ -285,6 +289,48 @@ export function buildMessageBlocks({
     hasContent: hasText,
     sources,
   };
+}
+
+export function countFailedReceipts({
+  cards,
+  toolCallMeta,
+}: {
+  cards: OutcomeCardBlock[];
+  toolCallMeta: Record<string, ToolCallMeta>;
+}): number {
+  return cards.filter(
+    (card) =>
+      card.kind === 'action-receipt' &&
+      toolCallMeta[card.toolCallId]?.actionReceipt?.status === 'failed',
+  ).length;
+}
+
+export function isCardGroupOpenByDefault({
+  cards,
+  toolCallMeta,
+}: {
+  cards: OutcomeCardBlock[];
+  toolCallMeta: Record<string, ToolCallMeta>;
+}): boolean {
+  return (
+    cards.every((card) => card.kind === 'action-receipt') &&
+    countFailedReceipts({ cards, toolCallMeta }) > 0
+  );
+}
+
+function isLiveBatch({
+  state,
+  isStreaming,
+}: {
+  state: AnyToolPart['state'];
+  isStreaming: boolean;
+}): boolean {
+  return (
+    isStreaming &&
+    state !== 'output-available' &&
+    state !== 'output-error' &&
+    state !== 'output-denied'
+  );
 }
 
 function taskRows({
