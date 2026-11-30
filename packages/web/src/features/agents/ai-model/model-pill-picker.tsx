@@ -61,7 +61,7 @@ export function ModelPillPicker<T>({
         align="start"
         sideOffset={8}
         collisionPadding={8}
-        className="w-[360px] origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-2xl border-gray-6 p-0 shadow-[0_12px_32px_rgb(0_0_0/0.08),0_2px_6px_rgb(0_0_0/0.04)] ease-(--ease-ap-out) data-[side=top]:slide-in-from-bottom-0 data-[state=closed]:duration-[160ms] data-[state=open]:duration-[180ms] data-[state=closed]:zoom-out-[.96] data-[state=open]:zoom-in-[.96] motion-reduce:zoom-in-100 motion-reduce:zoom-out-100"
+        className="w-[360px] origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-2xl border-gray-6 p-0 shadow-[0_12px_32px_rgb(0_0_0/0.08),0_2px_6px_rgb(0_0_0/0.04)] [animation-timing-function:var(--ease-ap-out)] data-[side=top]:slide-in-from-bottom-0 data-[state=closed]:duration-[160ms] data-[state=open]:duration-[180ms] data-[state=closed]:zoom-out-[.96] data-[state=open]:zoom-in-[.96] motion-reduce:zoom-in-100 motion-reduce:zoom-out-100"
         onOpenAutoFocus={(event) => {
           if (countRows({ groups }) <= SEARCH_THRESHOLD) {
             event.preventDefault();

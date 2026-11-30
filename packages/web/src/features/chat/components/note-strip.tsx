@@ -33,7 +33,7 @@ export function NoteStrip({
         {children}
       </span>
       {secondary !== undefined && (
-        <span className="shrink-0 text-xs leading-4 text-gray-10">
+        <span className="shrink-0 text-xs leading-4 text-gray-10 max-sm:hidden">
           {secondary}
         </span>
       )}

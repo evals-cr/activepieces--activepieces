@@ -9,7 +9,7 @@ function kindOf({
   mediaType: string;
 }): FileKind {
   const extension = name.split('.').pop()?.toLowerCase() ?? '';
-  if (mediaType.startsWith('image/')) {
+  if (mediaType.startsWith('image/') || IMAGE_EXTENSIONS.includes(extension)) {
     return { label: t('Image'), icon: Image, isImage: true };
   }
   if (mediaType === 'application/pdf' || extension === 'pdf') {
@@ -27,6 +27,7 @@ function formatSize({ bytes }: { bytes: number }): string {
   return `${(bytes / MB).toFixed(1)} MB`;
 }
 
+const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
 const KB = 1024;
 const MB = KB * KB;
 

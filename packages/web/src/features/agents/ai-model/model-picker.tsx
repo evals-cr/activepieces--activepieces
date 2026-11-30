@@ -361,7 +361,10 @@ function modelPillView({
                 ]
                   .filter((part) => !isNil(part))
                   .join(' · '),
-                capabilities: capabilitiesOf({ model: tier.model }),
+                capabilities: capabilitiesOf({
+                  model: tier.model,
+                  withWebSearch: false,
+                }),
               },
             })),
           },
@@ -505,12 +508,19 @@ function fallbackChainOf({ names }: { names: string[] }): string {
   return t('{main}, then {others} if it fails', { main, others });
 }
 
-function capabilitiesOf({ model }: { model: OptionModel }): string {
+function capabilitiesOf({
+  model,
+  withWebSearch = true,
+}: {
+  model: OptionModel;
+  withWebSearch?: boolean;
+}): string {
   const metadata = model.metadata;
   return [
     metadata?.supportsToolCalling === true ? t('Tools') : null,
     metadata?.supportsReasoning === true ? t('Reasoning') : null,
     metadata?.supportsVision === true ? t('Vision') : null,
+    withWebSearch &&
     AI_PROVIDER_CAPABILITIES[model.provider]?.webSearch !== undefined
       ? t('Web search')
       : null,
