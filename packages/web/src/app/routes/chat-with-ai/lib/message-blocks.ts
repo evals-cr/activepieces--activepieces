@@ -258,6 +258,7 @@ export function buildMessageBlocks({
           result.push({
             kind: 'batch-progress',
             data: batchPart,
+            toolCallId,
             pieceName: chatPartUtils.extractPieceNames(
               isObject(p.input) ? p.input : undefined,
             )[0],
@@ -494,7 +495,12 @@ export type MessageBlock =
   | { kind: 'text'; text: string }
   | { kind: 'display-tool'; part: AnyToolPart }
   | { kind: 'memory-saved'; memory: string }
-  | { kind: 'batch-progress'; data: BatchProgressData; pieceName?: string }
+  | {
+      kind: 'batch-progress';
+      data: BatchProgressData;
+      toolCallId?: string;
+      pieceName?: string;
+    }
   | {
       kind: 'tasks';
       tasks: TaskRow[];

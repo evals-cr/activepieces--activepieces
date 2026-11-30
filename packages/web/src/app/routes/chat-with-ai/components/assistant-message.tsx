@@ -461,7 +461,7 @@ function MessageBlocks({
             );
           case 'batch-progress':
             return (
-              <div key={`batch-${i}`} className="py-2">
+              <div key={`batch-${block.toolCallId ?? i}`} className="py-2">
                 <BatchProgressCard
                   progress={block.data}
                   pieceName={block.pieceName}

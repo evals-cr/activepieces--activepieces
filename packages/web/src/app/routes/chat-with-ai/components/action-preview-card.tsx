@@ -68,10 +68,13 @@ function ActionPreviewBody({
         }
         title={
           preview.isBatch && preview.batchCount !== undefined
-            ? t('{actionDisplayName} · {count} items', {
-                actionDisplayName: preview.actionDisplayName,
-                count: preview.batchCount,
-              })
+            ? t(
+                '{actionDisplayName} · {count, plural, =1 {1 item} other {# items}}',
+                {
+                  actionDisplayName: preview.actionDisplayName,
+                  count: preview.batchCount,
+                },
+              )
             : preview.actionDisplayName
         }
         meta={cardMeta.join([
