@@ -379,6 +379,20 @@ export function useAgentChat({
     { name: string; mimeType: AgentAllowedMimeType; data: string }[] | undefined
   >(undefined);
   const lastSentFilePartsRef = useRef<ChatUIMessage['parts']>([]);
+  const objectUrlsRef = useRef<Set<string>>(new Set());
+  const releaseObjectUrls = useCallback(
+    ({ keep }: { keep: ChatUIMessage['parts'] }) => {
+      const kept = new Set(
+        keep.flatMap((part) => (part.type === 'file' ? [part.url] : [])),
+      );
+      for (const url of objectUrlsRef.current) {
+        if (kept.has(url)) continue;
+        URL.revokeObjectURL(url);
+        objectUrlsRef.current.delete(url);
+      }
+    },
+    [],
+  );
   const lastSentRef = useRef<{
     content: string;
     files?: File[];
@@ -630,6 +644,7 @@ export function useAgentChat({
       if (history) {
         setPersistedMessages(history);
         setOptimisticUserMessage(null);
+        releaseObjectUrls({ keep: lastSentFilePartsRef.current });
       }
       const hasReply =
         history !== null &&
@@ -823,6 +838,11 @@ export function useAgentChat({
       }
 
       const fileParts = filesToFileParts(files ?? []);
+      for (const part of fileParts) {
+        if (part.type === 'file' && part.url !== '') {
+          objectUrlsRef.current.add(part.url);
+        }
+      }
       lastSentFilePartsRef.current = fileParts;
       lastSentRef.current = { content, files, pageContext };
 
@@ -994,6 +1014,7 @@ export function useAgentChat({
       setHistoryFailedId(null);
       pendingFilesRef.current = undefined;
       lastSentFilePartsRef.current = [];
+      releaseObjectUrls({ keep: [] });
       lastSentRef.current = null;
       pickSaveQueueRef.current = Promise.resolve();
       modelPickRef.current = null;
@@ -1004,7 +1025,7 @@ export function useAgentChat({
       store.getState().resetBuilds();
       return sessionGenRef.current;
     },
-    [stopStream, updateSendStatus, store],
+    [stopStream, updateSendStatus, store, releaseObjectUrls],
   );
 
   useEffect(
@@ -1012,8 +1033,9 @@ export function useAgentChat({
       sessionGenRef.current += 1;
       conversationIdRef.current = null;
       createAbortRef.current?.abort();
+      releaseObjectUrls({ keep: [] });
     },
-    [],
+    [releaseObjectUrls],
   );
 
   const loadConversation = useCallback(

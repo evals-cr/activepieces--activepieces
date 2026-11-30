@@ -203,7 +203,7 @@ function PillPanel<T>({
         />
       )}
       {noMatch ? (
-        <div className="flex h-[292px] flex-col items-center justify-center gap-2.5 px-5 text-center">
+        <div className="flex h-[292px] max-h-[max(96px,calc(var(--radix-popover-content-available-height)-164px))] flex-col items-center justify-center gap-2.5 px-5 text-center">
           <span className="text-sm leading-5 text-gray-12">
             {t('No models match "{query}"', { query: search.trim() })}
           </span>
@@ -214,8 +214,10 @@ function PillPanel<T>({
       ) : (
         <CommandList
           className={cn(
-            'max-h-none outline-hidden',
-            searchable ? 'h-[292px] overflow-y-auto' : 'overflow-y-hidden',
+            'overflow-y-auto outline-hidden',
+            searchable
+              ? 'h-[292px] max-h-[max(96px,calc(var(--radix-popover-content-available-height)-164px))]'
+              : 'max-h-[max(96px,calc(var(--radix-popover-content-available-height)-120px))]',
           )}
         >
           <div className="relative flex flex-col gap-0.5 p-1.5">
