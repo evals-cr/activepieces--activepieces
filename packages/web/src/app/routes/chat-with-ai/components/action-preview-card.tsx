@@ -1,242 +1,225 @@
 import { ActionPreviewEvent } from '@activepieces/shared';
 import { t } from 'i18next';
-import { Check, ChevronDown, ChevronUp } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 
+import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
 import { Button } from '@/components/ui/button';
-import { PieceIconWithPieceName } from '@/features/pieces/components/piece-icon-from-name';
-import { MOTION } from '@/features/workspace/lib/chat-layout';
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import { piecesHooks } from '@/features/pieces/hooks/pieces-hooks';
 
 import { normalizePieceName } from '../lib/message-parsers';
 
-import { InteractiveCardShell } from './interactive-card-shell';
-import { HtmlPreview } from './previews/html-preview';
+import { cardMeta } from './chat-ui/card-meta';
+import {
+  StatusCard,
+  StatusCardHeader,
+  StatusCardTile,
+} from './chat-ui/status-card';
+import { KeyValueWell } from './chat-ui/value-well';
 
 export function ActionPreviewCard({
   preview,
   onRun,
   onCancel,
-  onDismiss,
 }: {
   preview: ActionPreviewEvent;
   onRun: () => void;
   onCancel: () => void;
-  onDismiss: () => void;
 }) {
-  const pieceName = normalizePieceName(preview.pieceName);
-  const inputParams = buildInputParams(preview.input);
+  const [submitted, setSubmitted] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const { summary } = piecesHooks.usePieceSummary({
+    name: normalizePieceName(preview.pieceName),
+  });
 
-  const batchSamples = preview.batchSamples ?? [];
-  const totalBatchCount = preview.batchCount ?? batchSamples.length;
-  const hasMoreThanSamples = totalBatchCount > batchSamples.length;
+  const samples = preview.batchSamples ?? [];
+  const totalCount = preview.batchCount ?? samples.length;
+  const canExpand = preview.isBatch && samples.length > COLLAPSED_ROWS;
+  const entries = Object.entries(preview.input).filter(
+    ([key]) => key !== 'auth',
+  );
+
+  const submit = (action: () => void) => {
+    if (submitted) return;
+    setSubmitted(true);
+    action();
+  };
 
   return (
-    <InteractiveCardShell
-      onDismiss={onDismiss}
-      title={
-        preview.isBatch && preview.batchCount !== undefined
-          ? t('{actionDisplayName} · {count} items', {
-              actionDisplayName: preview.actionDisplayName,
-              count: preview.batchCount,
-            })
-          : preview.actionDisplayName
-      }
-    >
-      {preview.taskTitle && (
-        <p className="truncate pb-2 text-xs text-gray-11">
-          {t('Asked by {taskTitle}', { taskTitle: preview.taskTitle })}
-        </p>
-      )}
-      {preview.pieceName && (
-        <div className="flex items-center gap-2 pb-3">
-          <PieceIconWithPieceName
-            pieceName={pieceName}
-            size="sm"
-            border={false}
-            showTooltip={false}
-          />
-          {preview.connectionLabel && (
-            <span className="text-xs text-gray-11">
-              {t('Using: {connectionLabel}', {
-                connectionLabel: preview.connectionLabel,
+    <StatusCard className="chat-question-gradient-border border-transparent shadow-glow-primary">
+      <StatusCardHeader
+        tile={
+          preview.pieceName ? (
+            <StatusCardTile kind="app" summary={summary} />
+          ) : undefined
+        }
+        title={
+          preview.isBatch && preview.batchCount !== undefined
+            ? t('{actionDisplayName} · {count} items', {
+                actionDisplayName: preview.actionDisplayName,
+                count: preview.batchCount,
+              })
+            : preview.actionDisplayName
+        }
+        meta={cardMeta.join([
+          summary?.displayName,
+          preview.connectionLabel,
+          preview.taskTitle &&
+            t('Asked by {taskTitle}', { taskTitle: preview.taskTitle }),
+        ])}
+      />
+
+      {preview.isBatch
+        ? samples.length > 0 && (
+            <BatchTable
+              samples={samples}
+              open={showAll}
+              onOpenChange={setShowAll}
+            />
+          )
+        : entries.length > 0 && <KeyValueWell entries={entries} />}
+
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
+        {canExpand ? (
+          <div className="flex items-center gap-3">
+            <span className="text-[13px] leading-5 text-gray-11">
+              {t('{shown} of {total} items', {
+                shown: showAll ? samples.length : COLLAPSED_ROWS,
+                total: totalCount,
               })}
             </span>
-          )}
-        </div>
-      )}
-
-      {preview.isBatch ? (
-        <BatchParamsSection
-          samples={batchSamples}
-          totalCount={totalBatchCount}
-          hasMore={hasMoreThanSamples}
-        />
-      ) : (
-        inputParams.length > 0 && <ParamsSection params={inputParams} />
-      )}
-
-      <div className="flex items-center gap-2 pt-3 border-t">
-        <Button size="sm" onClick={onRun} className="gap-1.5" type="button">
-          <Check className="size-3.5" />
-          {t('Run')}
-        </Button>
-        <Button size="sm" variant="outline" onClick={onCancel} type="button">
-          {t('Cancel')}
-        </Button>
-      </div>
-    </InteractiveCardShell>
-  );
-}
-
-function ParamsSection({ params }: { params: InputParam[] }) {
-  return (
-    <div className="pb-3">
-      <div className="rounded-xl border bg-gray-3/20 divide-y overflow-hidden">
-        {params.map((param) => (
-          <ParamRow key={param.key} param={param} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ParamRow({ param }: { param: InputParam }) {
-  if (param.kind === 'scalar') {
-    return (
-      <div className="flex items-start gap-3 px-3 py-2">
-        <ParamLabel>{param.key}</ParamLabel>
-        <span className="text-xs text-gray-12 break-words min-w-0 flex-1">
-          {param.text}
-        </span>
-      </div>
-    );
-  }
-  return <ExpandableParamRow param={param} />;
-}
-
-function ExpandableParamRow({ param }: { param: RichInputParam }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="px-3 py-2">
-      <button
-        type="button"
-        className="flex w-full items-center gap-3 text-left"
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <ParamLabel>{param.key}</ParamLabel>
-        <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-gray-11 hover:text-gray-12 transition-colors duration-(--dur-micro) ease-[ease]">
-          {t('Preview')}
-          {open ? (
-            <ChevronUp className="size-3" />
-          ) : (
-            <ChevronDown className="size-3" />
-          )}
-        </span>
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{
-              opacity: 1,
-              transition: { duration: MOTION.base, ease: MOTION.easeOut },
-            }}
-            exit={{
-              opacity: 0,
-              transition: { duration: MOTION.fast, ease: MOTION.easeOut },
-            }}
-            className="overflow-hidden"
-          >
-            {param.kind === 'html' ? (
-              <HtmlPreview html={param.value} label={param.key} />
-            ) : (
-              <pre className="mt-2 rounded-xl bg-gray-3/40 px-3 py-2 text-xs text-gray-12 overflow-auto max-h-60 whitespace-pre-wrap break-words">
-                {param.value}
-              </pre>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-function BatchParamsSection({
-  samples,
-  totalCount,
-  hasMore,
-}: {
-  samples: Record<string, unknown>[];
-  totalCount: number;
-  hasMore: boolean;
-}) {
-  if (samples.length === 0) return null;
-
-  return (
-    <div className="pb-3 space-y-1.5">
-      <p className="text-xs text-gray-11">
-        {t('{count, plural, =1 {1 item} other {# items}}', {
-          count: totalCount,
-        })}
-      </p>
-      <div className="rounded-xl border bg-gray-3/20 divide-y overflow-hidden">
-        {samples.map((sample, i) => (
-          <div key={i} className="px-1 py-1 space-y-1">
-            {buildInputParams(sample).map((param) => (
-              <ParamRow key={param.key} param={param} />
-            ))}
+            <button
+              type="button"
+              aria-expanded={showAll}
+              onClick={() => setShowAll((open) => !open)}
+              className="rounded-sm text-sm font-medium text-accent-11 outline-none focus-visible:ring-1 focus-visible:ring-gray-8"
+            >
+              {showAll ? t('Show less') : t('Show all')}
+            </button>
           </div>
-        ))}
+        ) : (
+          <span />
+        )}
+        <div className="ms-auto flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="px-3.5 font-normal"
+            disabled={submitted}
+            onClick={() => submit(onCancel)}
+            type="button"
+          >
+            {t('Cancel')}
+          </Button>
+          <Button
+            size="sm"
+            className="px-3.5"
+            disabled={submitted}
+            onClick={() => submit(onRun)}
+            type="button"
+          >
+            {preview.actionDisplayName}
+          </Button>
+        </div>
       </div>
-      {hasMore && (
-        <p className="text-xs text-gray-11">
-          {t('and {count} more', {
-            count: totalCount - samples.length,
-          })}
-        </p>
-      )}
+    </StatusCard>
+  );
+}
+
+function BatchTable({ samples, open, onOpenChange }: BatchTableProps) {
+  const columns = unionKeys(samples);
+  const minWidth =
+    COLUMN_WIDTHS.reduce((sum, width) => sum + width, 0) +
+    Math.max(columns.length - COLUMN_WIDTHS.length, 0) * REST_COLUMN_WIDTH;
+  const head = samples.slice(0, COLLAPSED_ROWS);
+  const rest = samples.slice(COLLAPSED_ROWS);
+
+  return (
+    <div className="max-h-90 overflow-auto rounded-lg border border-gray-4">
+      <div style={{ minWidth }}>
+        <RowsTable columns={columns} rows={head} withHead />
+        {rest.length > 0 && (
+          <Collapsible open={open} onOpenChange={onOpenChange}>
+            <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+              <RowsTable columns={columns} rows={rest} />
+            </CollapsibleContent>
+          </Collapsible>
+        )}
+      </div>
     </div>
   );
 }
 
-function ParamLabel({ children }: { children: string }) {
+function RowsTable({ columns, rows, withHead }: RowsTableProps) {
   return (
-    <span className="text-xs text-gray-11 shrink-0 min-w-[80px] pt-0.5">
-      {children}
-    </span>
+    <table className="w-full table-fixed border-collapse text-sm">
+      <colgroup>
+        {columns.map((column, i) => (
+          <col key={column} style={{ width: COLUMN_WIDTHS[i] }} />
+        ))}
+      </colgroup>
+      {withHead && (
+        <thead className="bg-gray-2">
+          <tr>
+            {columns.map((column) => (
+              <th
+                key={column}
+                scope="col"
+                className="truncate px-3 py-2.5 text-start text-[13px] leading-5 font-medium text-gray-11"
+              >
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+      )}
+      <tbody>
+        {rows.map((row, rowIndex) => (
+          <tr key={rowIndex} className="border-t border-gray-4">
+            {columns.map((column) => {
+              const text = cellText(row[column]);
+              return (
+                <td key={column} className="px-3 py-2.5 text-gray-12">
+                  <TextWithTooltip tooltipMessage={text}>
+                    <div className="truncate">{text}</div>
+                  </TextWithTooltip>
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-const INLINE_VALUE_MAX_LENGTH = 120;
-
-function buildInputParams(input: Record<string, unknown>): InputParam[] {
-  return Object.entries(input)
-    .filter(([key]) => key !== 'auth')
-    .map(([key, value]) => classifyParam(key, value));
-}
-
-function classifyParam(key: string, value: unknown): InputParam {
-  if (value == null) return { kind: 'scalar', key, text: '' };
-  if (typeof value === 'number' || typeof value === 'boolean') {
-    return { kind: 'scalar', key, text: String(value) };
-  }
-  if (typeof value === 'string') {
-    if (looksLikeHtml(value)) return { kind: 'html', key, value };
-    if (value.length > INLINE_VALUE_MAX_LENGTH || value.includes('\n')) {
-      return { kind: 'text', key, value };
+function unionKeys(samples: Record<string, unknown>[]): string[] {
+  const keys: string[] = [];
+  for (const sample of samples) {
+    for (const key of Object.keys(sample)) {
+      if (!keys.includes(key)) keys.push(key);
     }
-    return { kind: 'scalar', key, text: value };
   }
-  return { kind: 'text', key, value: JSON.stringify(value, null, 2) };
+  return keys;
 }
 
-function looksLikeHtml(value: string): boolean {
-  const trimmed = value.trimStart();
-  return trimmed.startsWith('<') && /<\/?[a-z!][\s\S]*>/i.test(trimmed);
+function cellText(value: unknown): string {
+  if (value == null) return '';
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
-type ScalarInputParam = { kind: 'scalar'; key: string; text: string };
-type RichInputParam = { kind: 'html' | 'text'; key: string; value: string };
-type InputParam = ScalarInputParam | RichInputParam;
+const COLLAPSED_ROWS = 3;
+const COLUMN_WIDTHS = [220, 110, 110];
+const REST_COLUMN_WIDTH = 110;
+
+type BatchTableProps = {
+  samples: Record<string, unknown>[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+type RowsTableProps = {
+  columns: string[];
+  rows: Record<string, unknown>[];
+  withHead?: boolean;
+};

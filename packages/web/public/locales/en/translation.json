@@ -4132,5 +4132,12 @@
   "{count} hours ago": "{count} hours ago",
   "Working": "Working",
   "No users match this filter": "No users match this filter",
-  "Try changing the status filter": "Try changing the status filter"
+  "Try changing the status filter": "Try changing the status filter",
+  "Show all": "Show all",
+  "Show more": "Show more",
+  "Item {number}": "Item {number}",
+  "{count} done": "{count} done",
+  "{count} failed": "{count} failed",
+  "{done} of {total} done": "{done} of {total} done",
+  "{shown} of {total} items": "{shown} of {total} items"
 }

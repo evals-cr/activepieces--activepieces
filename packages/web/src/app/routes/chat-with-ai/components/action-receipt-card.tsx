@@ -1,117 +1,111 @@
+import { isObject } from '@activepieces/core-utils';
 import { ActionReceiptEvent } from '@activepieces/shared';
-import { t } from 'i18next';
-import { Check, ChevronDown, ChevronUp } from 'lucide-react';
-import { motion } from 'motion/react';
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 
-import { SimpleJsonViewer } from '@/components/custom/simple-json-viewer';
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
-import { PieceIconWithPieceName } from '@/features/pieces/components/piece-icon-from-name';
-import { MOTION } from '@/features/workspace/lib/chat-layout';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { piecesHooks } from '@/features/pieces/hooks/pieces-hooks';
+import { ChatStatus } from '@/lib/statuses';
+import { cn } from '@/lib/utils';
 
 import { normalizePieceName } from '../lib/message-parsers';
+
+import { cardMeta } from './chat-ui/card-meta';
+import { ChatStatusText } from './chat-ui/chat-status';
+import {
+  StatusCard,
+  StatusCardHeader,
+  StatusCardTile,
+} from './chat-ui/status-card';
+import { KeyValueWell, TextWell } from './chat-ui/value-well';
 
 export function ActionReceiptCard({
   receipt,
 }: {
   receipt: ActionReceiptEvent;
 }) {
-  const [outputOpen, setOutputOpen] = useState(false);
+  const failed = receipt.status === 'failed';
+  const output = tryParseJson(receipt.output);
+  const detail = failed ? receipt.errorMessage : output;
+  const foldable = failed
+    ? Boolean(receipt.errorMessage)
+    : receipt.output != null;
+  const [open, setOpen] = useState(failed);
+  const { summary } = piecesHooks.usePieceSummary({
+    name: normalizePieceName(receipt.pieceName),
+  });
 
-  const pieceName = normalizePieceName(receipt.pieceName);
-  const isSuccess = receipt.status === 'success';
-  const hasOutput = receipt.output != null;
-  const formattedTimestamp = formatTimestamp(receipt.timestamp);
+  const header = (
+    <StatusCardHeader
+      tile={<StatusCardTile kind="app" summary={summary} />}
+      title={receipt.title ?? receipt.actionDisplayName}
+      meta={cardMeta.join([
+        summary?.displayName,
+        formatTimestamp(receipt.timestamp),
+      ])}
+      trailing={
+        <>
+          <ChatStatusText
+            status={failed ? ChatStatus.FAILED : ChatStatus.DONE}
+          />
+          {foldable && (
+            <ChevronDown
+              aria-hidden
+              className={cn(
+                'size-4 shrink-0 text-gray-9 transition-[rotate] duration-(--dur-base) ease-(--ease-ap-out) motion-reduce:transition-none',
+                open && 'rotate-180',
+              )}
+            />
+          )}
+        </>
+      }
+    />
+  );
+
+  if (!foldable) {
+    return <StatusCard>{header}</StatusCard>;
+  }
 
   return (
-    <motion.div
-      className="rounded-xl border bg-gray-1 overflow-hidden my-2"
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: MOTION.base, ease: MOTION.easeOut }}
-    >
-      <div className="px-3.5 pt-3 pb-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <PieceIconWithPieceName
-            pieceName={pieceName}
-            size="xs"
-            border={false}
-            showTooltip={false}
-          />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-medium text-gray-12 truncate">
-                {receipt.actionDisplayName}
-              </span>
-              <StatusBadge isSuccess={isSuccess} />
-            </div>
-            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-              <span className="text-xs text-gray-11">{formattedTimestamp}</span>
-            </div>
+    <StatusCard>
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <CollapsibleTrigger asChild>
+          <button
+            type="button"
+            className="block w-full rounded-lg text-start outline-none focus-visible:ring-1 focus-visible:ring-gray-8"
+          >
+            {header}
+          </button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+          <div className="pt-3">
+            <Detail detail={detail} />
           </div>
-        </div>
-      </div>
-
-      {receipt.status === 'failed' && receipt.errorMessage && (
-        <p className="px-3.5 pb-2.5 text-sm leading-relaxed text-gray-11 break-words">
-          {receipt.errorMessage}
-        </p>
-      )}
-
-      {hasOutput && (
-        <div className="px-3.5 pb-3">
-          <Collapsible open={outputOpen} onOpenChange={setOutputOpen}>
-            <button
-              type="button"
-              onClick={() => setOutputOpen(!outputOpen)}
-              className="flex items-center gap-1 text-xs text-gray-11 hover:text-gray-12 transition-colors duration-(--dur-micro) ease-[ease]"
-            >
-              {outputOpen ? (
-                <>
-                  <ChevronUp className="h-3 w-3" />
-                  {t('Hide output')}
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="h-3 w-3" />
-                  {t('Show output')}
-                </>
-              )}
-            </button>
-            <CollapsibleContent className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down overflow-hidden">
-              <div className="mt-1.5 rounded-xl bg-gray-3/30 overflow-hidden">
-                <SimpleJsonViewer
-                  data={tryParseJson(receipt.output)}
-                  hideCopyButton={true}
-                  maxHeight={150}
-                  fontSize="11px"
-                />
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
-        </div>
-      )}
-    </motion.div>
+        </CollapsibleContent>
+      </Collapsible>
+    </StatusCard>
   );
 }
 
-function StatusBadge({ isSuccess }: { isSuccess: boolean }) {
-  if (isSuccess) {
+function Detail({ detail }: { detail: unknown }) {
+  if (isObject(detail) && !Array.isArray(detail)) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-success-11">
-        <Check className="h-3 w-3" />
-        {t('Action completed')}
-      </span>
+      <KeyValueWell entries={Object.entries(detail)} className="max-h-80" />
     );
   }
-  return <span className="text-xs text-gray-11">{t("Didn't go through")}</span>;
+  const text = typeof detail === 'string' ? detail : JSON.stringify(detail);
+  return <TextWell text={text} className="max-h-80" />;
 }
 
 function formatTimestamp(timestamp: string): string {
   const date = new Date(timestamp);
   if (isNaN(date.getTime())) return timestamp;
   return date.toLocaleTimeString(undefined, {
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
   });
 }

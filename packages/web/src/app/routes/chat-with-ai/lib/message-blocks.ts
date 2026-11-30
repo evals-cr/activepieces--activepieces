@@ -245,7 +245,13 @@ export function buildMessageBlocks({
       if (toolName === 'ap_execute_action') {
         const batchPart = chatPartUtils.extractBatchProgressFromOutput(p);
         if (batchPart) {
-          result.push({ kind: 'batch-progress', data: batchPart });
+          result.push({
+            kind: 'batch-progress',
+            data: batchPart,
+            pieceName: chatPartUtils.extractPieceNames(
+              isObject(p.input) ? p.input : undefined,
+            )[0],
+          });
         }
       }
       emitCardForTool(p, description);
@@ -436,7 +442,7 @@ export type MessageBlock =
   | { kind: 'text'; text: string }
   | { kind: 'display-tool'; part: AnyToolPart }
   | { kind: 'memory-saved'; memory: string }
-  | { kind: 'batch-progress'; data: BatchProgressData }
+  | { kind: 'batch-progress'; data: BatchProgressData; pieceName?: string }
   | {
       kind: 'tasks';
       tasks: TaskRow[];
