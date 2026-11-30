@@ -23,7 +23,7 @@ export function KeyValueWell({ entries, className }: KeyValueWellProps) {
               {key}
             </span>
             <TextWithTooltip tooltipMessage={text}>
-              <div className="line-clamp-2 min-w-0 flex-1 break-words text-sm text-gray-12">
+              <div className="line-clamp-2 min-w-0 flex-1 break-words whitespace-pre-line text-sm text-gray-12">
                 {text}
               </div>
             </TextWithTooltip>
