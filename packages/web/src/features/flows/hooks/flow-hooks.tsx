@@ -27,6 +27,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { t } from 'i18next';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -343,6 +344,24 @@ export const flowHooks = {
       },
       enabled: enabled && !!flowId,
       staleTime: 0,
+    });
+  },
+  useChatCardFlow: ({ flowId }: { flowId: string | undefined }) => {
+    return useQuery({
+      queryKey: ['chat-card-flow', flowId],
+      queryFn: async () => {
+        try {
+          return { flow: await flowsApi.get(flowId!), isGone: false };
+        } catch (err) {
+          if (isAxiosError(err) && err.response?.status === 404) {
+            return { flow: null, isGone: true };
+          }
+          throw err;
+        }
+      },
+      enabled: !!flowId,
+      staleTime: Infinity,
+      retry: false,
     });
   },
   useUpdateFlowOwner: ({ onSuccess }: { onSuccess: () => void }) => {

@@ -1,45 +1,40 @@
-import { ArrowRight } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
+import { piecesHooks } from '@/features/pieces/hooks/pieces-hooks';
 import { MOTION } from '@/features/workspace/lib/chat-layout';
 import { cn } from '@/lib/utils';
 
-import { OptionIcon } from '../question-inputs/question-icon';
+import { normalizePieceName } from '../../lib/message-parsers';
+import { StatusCardTile } from '../chat-ui/status-card';
+import { DynamicLucideIcon } from '../question-inputs/question-icon';
 
 export function ShowcaseTile({
   tile,
   index,
   animate,
-  layout = 'grid',
   streaming = false,
   onSendPrompt,
 }: {
   tile: ShowcaseTileData;
   index: number;
   animate: boolean;
-  layout?: ShowcaseLayout;
   streaming?: boolean;
   onSendPrompt?: (text: string) => void;
 }) {
+  const { summary } = piecesHooks.usePieceSummary({
+    name: tile?.app ? normalizePieceName(tile.app) : '',
+  });
+
   if (tile == null || typeof tile !== 'object') {
     return null;
   }
   const clickable = Boolean(tile.title) && Boolean(onSendPrompt);
-  const isList = layout === 'list';
 
   const className = cn(
-    'flex w-full items-start text-left',
-    isList
-      ? 'items-center gap-4 px-4 py-4 @chat-sm/chat:px-5'
-      : 'gap-3 rounded-xl border bg-gray-1 p-3',
+    'flex min-w-0 grow basis-75 items-center gap-3 rounded-[10px] border border-gray-5 px-3 py-2.5 text-left',
     clickable &&
-      cn(
-        'group cursor-pointer transition-colors duration-(--dur-micro) ease-[ease]',
-        isList
-          ? 'hover:bg-gray-3/50'
-          : 'hover:border-accent-7 hover:bg-accent-3',
-      ),
+      'cursor-pointer transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-3',
   );
 
   const iconPending = streaming && !tile.app && !tile.icon;
@@ -47,54 +42,34 @@ export function ShowcaseTile({
   const body = (
     <>
       {iconPending ? (
-        <span
-          className={cn(
-            'shrink-0 animate-pulse bg-gray-3',
-            isList ? 'size-8 rounded-md' : 'size-10 rounded-xl',
-          )}
-        />
+        <span className="size-10 shrink-0 animate-pulse rounded-[10px] bg-gray-3" />
+      ) : tile.app ? (
+        <StatusCardTile kind="app" summary={summary} />
       ) : (
-        <OptionIcon
-          piece={tile.app}
-          icon={tile.icon ?? 'sparkles'}
-          variant={isList ? 'list' : 'grid'}
-        />
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-gray-5 text-gray-11"
+        >
+          <DynamicLucideIcon
+            name={tile.icon ?? 'sparkles'}
+            className="size-5"
+          />
+        </span>
       )}
       <div className="min-w-0 flex-1">
         <TextWithTooltip tooltipMessage={tile.title}>
-          <p
-            className={cn(
-              'truncate text-gray-12',
-              isList
-                ? 'font-serif text-lg font-semibold leading-snug'
-                : 'text-sm font-medium',
-            )}
-          >
-            {tile.title}
-          </p>
+          <p className="truncate text-sm text-gray-12">{tile.title}</p>
         </TextWithTooltip>
-        <p
-          className={cn(
-            'mt-0.5 leading-snug text-gray-11',
-            isList ? 'text-sm line-clamp-1' : 'text-xs line-clamp-2',
-          )}
-        >
+        <p className="line-clamp-1 text-[13px] leading-5 text-gray-11">
           {tile.description}
         </p>
       </div>
-      {clickable && isList && (
-        <ArrowRight
-          aria-hidden
-          className="size-4 shrink-0 translate-x-1 text-accent-11 opacity-0 transition-[opacity,translate] duration-(--dur-base) ease-(--ease-ap-out) group-hover:translate-x-0 group-hover:opacity-100"
-        />
-      )}
     </>
   );
 
   const motionProps = {
     initial: animate && streaming ? { opacity: 0, y: 4 } : false,
     animate: { opacity: 1, y: 0 },
-    ...(clickable ? { whileTap: { scale: 0.995 } } : {}),
     transition: {
       duration: MOTION.base,
       delay: index * STAGGER_S,
@@ -121,8 +96,6 @@ export function ShowcaseTile({
     </motion.div>
   );
 }
-
-export type ShowcaseLayout = 'grid' | 'list';
 
 export type ShowcaseTileData = {
   title: string;

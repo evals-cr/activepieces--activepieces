@@ -38,7 +38,7 @@ export function ChatStatusText({ status, children }: ChatStatusTextProps) {
       <ChatStatusIcon status={status} />
       <span
         className={cn(
-          'text-xs leading-5 font-medium',
+          'text-[13px] leading-5 font-medium',
           statusColors.of(status).text,
         )}
       >
