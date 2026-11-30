@@ -25,16 +25,18 @@ import { KeyValueWell, TextWell } from './chat-ui/value-well';
 
 export function ActionReceiptCard({
   receipt,
+  inGroup,
 }: {
   receipt: ActionReceiptEvent;
+  inGroup?: boolean;
 }) {
   const failed = receipt.status === 'failed';
   const output = tryParseJson(receipt.output);
   const detail = failed ? receipt.errorMessage : output;
   const foldable = failed
     ? Boolean(receipt.errorMessage)
-    : receipt.output != null;
-  const [open, setOpen] = useState(failed);
+    : !isEmptyOutput(output);
+  const [open, setOpen] = useState(failed && !inGroup);
   const { summary } = piecesHooks.usePieceSummary({
     name: normalizePieceName(receipt.pieceName),
   });
@@ -43,9 +45,12 @@ export function ActionReceiptCard({
     <StatusCardHeader
       tile={<StatusCardTile kind="app" summary={summary} />}
       title={receipt.title ?? receipt.actionDisplayName}
+      inline={foldable}
       meta={cardMeta.join([
         summary?.displayName,
-        formatTimestamp(receipt.timestamp),
+        failed && inGroup && receipt.errorMessage
+          ? receipt.errorMessage
+          : formatTimestamp(receipt.timestamp),
       ])}
       trailing={
         <>
@@ -81,7 +86,7 @@ export function ActionReceiptCard({
             {header}
           </button>
         </CollapsibleTrigger>
-        <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+        <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
           <div className="pt-3">
             <Detail detail={detail} />
           </div>
@@ -108,6 +113,13 @@ function formatTimestamp(timestamp: string): string {
     hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+function isEmptyOutput(value: unknown): boolean {
+  if (value == null) return true;
+  if (typeof value === 'string') return value.trim() === '';
+  if (Array.isArray(value)) return value.length === 0;
+  return isObject(value) && Object.keys(value).length === 0;
 }
 
 function tryParseJson(value: unknown): unknown {

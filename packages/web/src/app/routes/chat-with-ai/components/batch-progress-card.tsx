@@ -6,6 +6,8 @@ import { piecesHooks } from '@/features/pieces/hooks/pieces-hooks';
 import { ChatStatus } from '@/lib/statuses';
 import { cn } from '@/lib/utils';
 
+import { normalizePieceName } from '../lib/message-parsers';
+
 import { cardMeta } from './chat-ui/card-meta';
 import { ChatStatusText } from './chat-ui/chat-status';
 import {
@@ -21,9 +23,13 @@ export function BatchProgressCard({
   progress: BatchProgressData;
   pieceName?: string;
 }) {
-  const { summary } = piecesHooks.usePieceSummary({ name: pieceName ?? '' });
+  const { summary } = piecesHooks.usePieceSummary({
+    name: normalizePieceName(pieceName ?? ''),
+  });
   const hasFailures = progress.failed > 0;
-  const failedResults = progress.results.filter((r) => !r.success);
+  const failedResults = progress.results
+    .filter((r) => !r.success)
+    .sort((a, b) => a.index - b.index);
 
   return (
     <StatusCard>
@@ -42,12 +48,14 @@ export function BatchProgressCard({
 function BatchStatus({ progress }: { progress: BatchProgressData }) {
   if (!progress.done) {
     return (
-      <ChatStatusText status={ChatStatus.WORKING}>
-        {t('{count} of {total}', {
-          count: progress.completed,
-          total: progress.total,
-        })}
-      </ChatStatusText>
+      <span role="status">
+        <ChatStatusText status={ChatStatus.WORKING}>
+          {t('{count} of {total}', {
+            count: progress.completed,
+            total: progress.total,
+          })}
+        </ChatStatusText>
+      </span>
     );
   }
   if (progress.failed > 0) {
@@ -81,6 +89,7 @@ function SplitBar({ progress }: { progress: BatchProgressData }) {
   return (
     <div
       role="progressbar"
+      aria-label={progress.label}
       aria-valuemin={0}
       aria-valuemax={progress.total}
       aria-valuenow={progress.completed}

@@ -243,7 +243,13 @@ export function buildMessageBlocks({
       }
       const description = pushToolStep(p);
       if (toolName === 'ap_execute_action') {
-        const batchPart = chatPartUtils.extractBatchProgressFromOutput(p);
+        const toolCallId = chatPartUtils.getToolCallId(p);
+        const liveProgress =
+          p.state === 'output-available' || !toolCallId
+            ? undefined
+            : toolCallMeta[toolCallId]?.batchProgress;
+        const batchPart =
+          chatPartUtils.extractBatchProgressFromOutput(p) ?? liveProgress;
         if (batchPart) {
           result.push({
             kind: 'batch-progress',

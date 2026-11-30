@@ -1,6 +1,6 @@
 import { ActionPreviewEvent } from '@activepieces/shared';
 import { t } from 'i18next';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ export function ActionPreviewCard({
   onCancel: () => void;
 }) {
   const [submitted, setSubmitted] = useState(false);
+  const submittedRef = useRef(false);
   const [showAll, setShowAll] = useState(false);
   const { summary } = piecesHooks.usePieceSummary({
     name: normalizePieceName(preview.pieceName),
@@ -35,12 +36,18 @@ export function ActionPreviewCard({
   const samples = preview.batchSamples ?? [];
   const totalCount = preview.batchCount ?? samples.length;
   const canExpand = preview.isBatch && samples.length > COLLAPSED_ROWS;
+  const shownCount = showAll
+    ? samples.length
+    : Math.min(samples.length, COLLAPSED_ROWS);
+  const showCount = preview.isBatch && totalCount > shownCount;
+  const approveText = approveLabel(preview);
   const entries = Object.entries(preview.input).filter(
     ([key]) => key !== 'auth',
   );
 
   const submit = (action: () => void) => {
-    if (submitted) return;
+    if (submittedRef.current) return;
+    submittedRef.current = true;
     setSubmitted(true);
     action();
   };
@@ -80,31 +87,35 @@ export function ActionPreviewCard({
         : entries.length > 0 && <KeyValueWell entries={entries} />}
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
-        {canExpand ? (
+        {showCount || canExpand ? (
           <div className="flex items-center gap-3">
-            <span className="text-[13px] leading-5 text-gray-11">
-              {t('{shown} of {total} items', {
-                shown: showAll ? samples.length : COLLAPSED_ROWS,
-                total: totalCount,
-              })}
-            </span>
-            <button
-              type="button"
-              aria-expanded={showAll}
-              onClick={() => setShowAll((open) => !open)}
-              className="rounded-sm text-sm font-medium text-accent-11 outline-none focus-visible:ring-1 focus-visible:ring-gray-8"
-            >
-              {showAll ? t('Show less') : t('Show all')}
-            </button>
+            {showCount && (
+              <span className="text-[13px] leading-5 text-gray-11">
+                {t('{shown} of {total} items', {
+                  shown: shownCount,
+                  total: totalCount,
+                })}
+              </span>
+            )}
+            {canExpand && (
+              <button
+                type="button"
+                aria-expanded={showAll}
+                onClick={() => setShowAll((open) => !open)}
+                className="rounded-sm text-sm font-medium text-accent-11 outline-none focus-visible:ring-1 focus-visible:ring-gray-8"
+              >
+                {showAll ? t('Show less') : t('Show all')}
+              </button>
+            )}
           </div>
         ) : (
           <span />
         )}
-        <div className="ms-auto flex items-center gap-2">
+        <div className="ms-auto flex min-w-0 items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            className="px-3.5 font-normal"
+            className="shrink-0 px-3.5 font-normal"
             disabled={submitted}
             onClick={() => submit(onCancel)}
             type="button"
@@ -113,12 +124,14 @@ export function ActionPreviewCard({
           </Button>
           <Button
             size="sm"
-            className="px-3.5"
+            className="min-w-0 px-3.5"
             disabled={submitted}
             onClick={() => submit(onRun)}
             type="button"
           >
-            {preview.actionDisplayName}
+            <TextWithTooltip tooltipMessage={approveText}>
+              <span className="block min-w-0">{approveText}</span>
+            </TextWithTooltip>
           </Button>
         </div>
       </div>
@@ -137,10 +150,13 @@ function BatchTable({ samples, open, onOpenChange }: BatchTableProps) {
   return (
     <div className="max-h-90 overflow-auto rounded-lg border border-gray-4">
       <div style={{ minWidth }}>
-        <RowsTable columns={columns} rows={head} withHead />
+        <div className="sticky top-0 z-10 bg-gray-2">
+          <RowsTable columns={columns} rows={[]} withHead />
+        </div>
+        <RowsTable columns={columns} rows={head} />
         {rest.length > 0 && (
           <Collapsible open={open} onOpenChange={onOpenChange}>
-            <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+            <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
               <RowsTable columns={columns} rows={rest} />
             </CollapsibleContent>
           </Collapsible>
@@ -159,7 +175,7 @@ function RowsTable({ columns, rows, withHead }: RowsTableProps) {
         ))}
       </colgroup>
       {withHead && (
-        <thead className="bg-gray-2">
+        <thead>
           <tr>
             {columns.map((column) => (
               <th
@@ -193,6 +209,15 @@ function RowsTable({ columns, rows, withHead }: RowsTableProps) {
   );
 }
 
+function approveLabel(preview: ActionPreviewEvent): string {
+  const title = preview.actionDisplayName;
+  const isShortVerb =
+    Boolean(preview.pieceName) &&
+    title.length <= MAX_VERB_LENGTH &&
+    !/[_:—]/.test(title);
+  return isShortVerb ? title : t('Run');
+}
+
 function unionKeys(samples: Record<string, unknown>[]): string[] {
   const keys: string[] = [];
   for (const sample of samples) {
@@ -209,6 +234,7 @@ function cellText(value: unknown): string {
 }
 
 const COLLAPSED_ROWS = 3;
+const MAX_VERB_LENGTH = 24;
 const COLUMN_WIDTHS = [220, 110, 110];
 const REST_COLUMN_WIDTH = 110;
 

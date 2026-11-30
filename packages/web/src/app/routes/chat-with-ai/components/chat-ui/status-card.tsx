@@ -1,20 +1,25 @@
 import { LucideIcon, Plug } from 'lucide-react';
+import { motion } from 'motion/react';
 import { ReactNode } from 'react';
 
 import { LogoPlate } from '@/components/custom/logo-plate';
 import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
+import { MOTION } from '@/features/workspace/lib/chat-layout';
 import { cn } from '@/lib/utils';
 
 export function StatusCard({ className, children }: StatusCardProps) {
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 4, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: MOTION.base, ease: MOTION.easeOut }}
       className={cn(
-        'flex min-w-0 flex-col gap-3 rounded-xl border border-gray-6 bg-panel p-4 motion-safe:animate-chat-enter',
+        'flex min-w-0 flex-col gap-3 rounded-xl border border-gray-6 bg-panel p-4',
         className,
       )}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }
 
@@ -24,33 +29,35 @@ export function StatusCardHeader({
   titleText,
   meta,
   trailing,
+  inline,
 }: StatusCardHeaderProps) {
+  const Box = inline ? 'span' : 'div';
   const titleTooltip = titleText ?? (typeof title === 'string' ? title : null);
   const metaTooltip = typeof meta === 'string' ? meta : null;
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <Box className="flex min-w-0 items-center gap-3">
       {tile}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <Box className="flex min-w-0 flex-1 flex-col">
         {titleTooltip === null ? (
-          <div className={TITLE_CLASS}>{title}</div>
+          <Box className={TITLE_CLASS}>{title}</Box>
         ) : (
           <TextWithTooltip tooltipMessage={titleTooltip}>
-            <div className={TITLE_CLASS}>{title}</div>
+            <Box className={TITLE_CLASS}>{title}</Box>
           </TextWithTooltip>
         )}
         {meta &&
           (metaTooltip === null ? (
-            <div className={META_CLASS}>{meta}</div>
+            <Box className={META_CLASS}>{meta}</Box>
           ) : (
             <TextWithTooltip tooltipMessage={metaTooltip}>
-              <div className={META_CLASS}>{meta}</div>
+              <Box className={META_CLASS}>{meta}</Box>
             </TextWithTooltip>
           ))}
-      </div>
+      </Box>
       {trailing && (
-        <div className="flex shrink-0 items-center gap-3">{trailing}</div>
+        <Box className="flex shrink-0 items-center gap-3">{trailing}</Box>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -97,6 +104,7 @@ type StatusCardHeaderProps = {
   titleText?: string;
   meta?: ReactNode;
   trailing?: ReactNode;
+  inline?: boolean;
 };
 
 type StatusCardTileProps =

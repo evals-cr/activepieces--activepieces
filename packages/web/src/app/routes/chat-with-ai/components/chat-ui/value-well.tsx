@@ -1,8 +1,10 @@
 import { t } from 'i18next';
-import { useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 
 import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
 import { cn } from '@/lib/utils';
+
+import { HtmlPreview } from '../previews/html-preview';
 
 export function KeyValueWell({ entries, className }: KeyValueWellProps) {
   return (
@@ -12,31 +14,17 @@ export function KeyValueWell({ entries, className }: KeyValueWellProps) {
         className,
       )}
     >
-      {entries.map(([key, value]) => {
-        const text = formatValue(value);
-        return (
-          <div
-            key={key}
-            className="flex gap-3 border-b border-gray-4 px-3 py-2.5 last:border-b-0"
-          >
-            <span className="w-28 shrink-0 break-words text-sm text-gray-11">
-              {key}
-            </span>
-            <TextWithTooltip tooltipMessage={text}>
-              <div className="line-clamp-2 min-w-0 flex-1 break-words whitespace-pre-line text-sm text-gray-12">
-                {text}
-              </div>
-            </TextWithTooltip>
-          </div>
-        );
-      })}
+      {entries.map(([key, value]) => (
+        <ValueRow key={key} label={key} value={value} />
+      ))}
     </div>
   );
 }
 
 export function TextWell({ text, className }: TextWellProps) {
   const [expanded, setExpanded] = useState(false);
-  const long = text.length > LONG_TEXT_LENGTH;
+  const { overflowing, ref } = useOverflow(!expanded);
+  const id = useId();
   return (
     <div
       className={cn(
@@ -45,24 +33,123 @@ export function TextWell({ text, className }: TextWellProps) {
       )}
     >
       <p
+        ref={ref}
+        id={id}
         className={cn(
           'break-words text-sm leading-5.5 text-gray-12',
-          long && !expanded && 'line-clamp-6',
+          !expanded && 'line-clamp-6',
         )}
       >
         {text}
       </p>
-      {long && (
-        <button
-          type="button"
-          onClick={() => setExpanded((open) => !open)}
-          className="mt-1 text-sm font-medium text-accent-11 outline-none focus-visible:ring-1 focus-visible:ring-gray-8"
-        >
-          {expanded ? t('Show less') : t('Show more')}
-        </button>
+      {(overflowing || expanded) && (
+        <ToggleButton
+          expanded={expanded}
+          controls={id}
+          onToggle={() => setExpanded((open) => !open)}
+          className="mt-1"
+        />
       )}
     </div>
   );
+}
+
+function ValueRow({ label, value }: { label: string; value: unknown }) {
+  const text = formatValue(value);
+  const structured = typeof value === 'object' && value !== null;
+  const html = typeof value === 'string' && looksLikeHtml(value);
+  const [expanded, setExpanded] = useState(false);
+  const { overflowing, ref } = useOverflow(!expanded && !structured);
+  const id = useId();
+
+  return (
+    <div className="flex gap-3 border-b border-gray-4 px-3 py-2.5 last:border-b-0">
+      <TextWithTooltip tooltipMessage={label}>
+        <div className="w-28 shrink-0 text-sm break-normal text-gray-11">
+          {label}
+        </div>
+      </TextWithTooltip>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        {structured ? (
+          <TextWithTooltip tooltipMessage={text}>
+            <div className="w-full text-sm text-gray-12">{text}</div>
+          </TextWithTooltip>
+        ) : expanded && html ? (
+          <div id={id} className="w-full">
+            <HtmlPreview html={text} />
+          </div>
+        ) : (
+          <div
+            ref={ref}
+            id={id}
+            className={cn(
+              'w-full break-words whitespace-pre-line text-sm text-gray-12',
+              !expanded && 'line-clamp-2',
+            )}
+          >
+            {text}
+          </div>
+        )}
+        {!structured && (overflowing || expanded) && (
+          <ToggleButton
+            expanded={expanded}
+            controls={id}
+            onToggle={() => setExpanded((open) => !open)}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ToggleButton({
+  expanded,
+  controls,
+  onToggle,
+  className,
+}: {
+  expanded: boolean;
+  controls: string;
+  onToggle: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-controls={controls}
+      onClick={onToggle}
+      className={cn(
+        'rounded-sm text-sm font-medium text-accent-11 outline-none focus-visible:ring-1 focus-visible:ring-gray-8',
+        className,
+      )}
+    >
+      {expanded ? t('Show less') : t('Show more')}
+    </button>
+  );
+}
+
+function useOverflow(active: boolean) {
+  const [overflowing, setOverflowing] = useState(false);
+  const ref = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node || !active) return;
+      const measure = () =>
+        setOverflowing(node.scrollHeight > node.clientHeight);
+      measure();
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(measure);
+      observer.observe(node);
+      return () => observer.disconnect();
+    },
+    [active],
+  );
+  return { overflowing, ref };
+}
+
+function looksLikeHtml(value: string): boolean {
+  const trimmed = value.trimStart();
+  return trimmed.startsWith('<') && /<\/?[a-z!][\s\S]*>/i.test(trimmed);
 }
 
 function formatValue(value: unknown): string {
@@ -84,8 +171,6 @@ function isScalar(value: unknown): boolean {
     typeof value === 'boolean'
   );
 }
-
-const LONG_TEXT_LENGTH = 360;
 
 type KeyValueWellProps = {
   entries: Array<[string, unknown]>;
