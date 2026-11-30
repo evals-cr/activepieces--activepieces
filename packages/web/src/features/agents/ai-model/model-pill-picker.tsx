@@ -32,7 +32,16 @@ export function ModelPillPicker<T>({
   const contentRef = useRef<HTMLDivElement>(null);
   const pendingPickRef = useRef<{ value: T } | null>(null);
   return (
-    <Popover modal open={open} onOpenChange={setOpen}>
+    <Popover
+      modal
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          pendingPickRef.current = null;
+        }
+        setOpen(next);
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -66,7 +75,7 @@ export function ModelPillPicker<T>({
         align="start"
         sideOffset={8}
         collisionPadding={8}
-        className="w-[360px] origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-2xl border-gray-6 p-0 shadow-[0_12px_32px_rgb(0_0_0/0.08),0_2px_6px_rgb(0_0_0/0.04)] ease-(--ease-ap-out) data-[side=top]:slide-in-from-bottom-0 data-[state=closed]:duration-[160ms] data-[state=open]:duration-[180ms] data-[state=open]:[--tw-enter-scale:.96] data-[state=closed]:[--tw-exit-scale:.96] motion-reduce:data-[state=open]:[--tw-enter-scale:1] motion-reduce:data-[state=closed]:[--tw-exit-scale:1]"
+        className="w-[360px] transition-none origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-2xl border-gray-6 p-0 shadow-[0_12px_32px_rgb(0_0_0/0.08),0_2px_6px_rgb(0_0_0/0.04)] ease-(--ease-ap-out) data-[side=top]:slide-in-from-bottom-0 data-[state=closed]:duration-[160ms] data-[state=open]:duration-[180ms] data-[state=open]:[--tw-enter-scale:.96] data-[state=closed]:[--tw-exit-scale:.96] motion-reduce:data-[state=open]:[--tw-enter-scale:1] motion-reduce:data-[state=closed]:[--tw-exit-scale:1]"
         onOpenAutoFocus={(event) => {
           const list =
             contentRef.current?.querySelector<HTMLElement>('[cmdk-root]');

@@ -73,27 +73,17 @@ export function ComposerFileChip({
 export function SentFileChip({
   name,
   mediaType,
-  url,
 }: {
   name: string;
   mediaType: string;
-  url: string;
 }) {
   const kind = fileUtils.kindOf({ name, mediaType });
   return (
     <div className="flex items-center gap-2.5 rounded-[10px] border border-gray-6 bg-panel py-1.5 pr-3 pl-1.5">
-      {kind.isImage && url !== '' ? (
-        <img
-          src={url}
-          alt=""
-          className="size-9 shrink-0 rounded-lg border border-gray-5 object-cover"
-        />
-      ) : (
-        <FileIconThumb
-          icon={kind.icon}
-          className="size-9 rounded-lg border border-gray-5 bg-gray-3"
-        />
-      )}
+      <FileIconThumb
+        icon={kind.icon}
+        className="size-9 rounded-lg border border-gray-5 bg-gray-3"
+      />
       <div className="flex min-w-0 max-w-[180px] flex-col">
         <TextWithTooltip tooltipMessage={name}>
           <span className="truncate text-sm leading-5 text-gray-12">

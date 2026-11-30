@@ -118,6 +118,46 @@ describe('ChatInput queue', () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 
+  it('does not show the moved-back note again for a later card with nothing queued', async () => {
+    const onSend = vi.fn();
+    const view = renderInput({ isStreaming: true, chatSession: 1, onSend });
+    queueMessage('Use the sales sheet');
+    const held = input({
+      isStreaming: false,
+      replying: true,
+      holdQueued: true,
+      chatSession: 1,
+      onSend,
+    });
+    const free = input({
+      isStreaming: false,
+      replying: true,
+      holdQueued: false,
+      chatSession: 1,
+      onSend,
+    });
+
+    view.rerender(held);
+    await screen.findByText(
+      'Moved back because the AI is waiting for your answer.',
+    );
+    view.rerender(free);
+    await waitFor(() =>
+      expect(
+        screen.queryAllByText(
+          'Moved back because the AI is waiting for your answer.',
+        ),
+      ).toHaveLength(0),
+    );
+    view.rerender(held);
+
+    expect(
+      screen.queryAllByText(
+        'Moved back because the AI is waiting for your answer.',
+      ),
+    ).toHaveLength(0);
+  });
+
   it('says a message is already waiting when Enter is pressed again', () => {
     const onSend = vi.fn();
     renderInput({ isStreaming: true, chatSession: 1, onSend });
@@ -166,12 +206,8 @@ describe('ChatInput queue', () => {
 
   it('keeps the other file when two files share a name and one is removed', async () => {
     renderInput({ isStreaming: false, chatSession: 1, onSend: vi.fn() });
-    const picker = document.querySelector('input[type="file"]');
-    if (!(picker instanceof HTMLInputElement)) {
-      throw new Error('file input not rendered');
-    }
-    fireEvent.change(picker, {
-      target: {
+    fireEvent.drop(composer(), {
+      dataTransfer: {
         files: [
           new File(['a'], 'leads.csv', { type: 'text/csv' }),
           new File(['b'], 'leads.csv', { type: 'text/csv' }),
@@ -191,15 +227,15 @@ describe('ChatInput queue', () => {
     const onSend = vi.fn();
     const view = renderInput({ isStreaming: false, chatSession: 1, onSend });
     fireEvent.change(composer(), { target: { value: 'Hello' } });
-    const send = screen.getByLabelText('Send message') as HTMLButtonElement;
-    expect(send.disabled).toBe(false);
+    fireEvent.click(screen.getByLabelText('Send message'));
+    expect(onSend).toHaveBeenCalledTimes(1);
 
+    fireEvent.change(composer(), { target: { value: 'Hello again' } });
     voice.isRecording = true;
     view.rerender(input({ isStreaming: false, chatSession: 1, onSend }));
+    fireEvent.click(screen.getByLabelText('Send message'));
 
-    expect(
-      (screen.getByLabelText('Send message') as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(onSend).toHaveBeenCalledTimes(1);
   });
 
   it('claims Escape while recording so it does not also stop the reply', () => {

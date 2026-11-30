@@ -100,4 +100,4 @@ const NOTE_CLASS =
 
 type FinishedEdit = { ref: ResourceRef; id: number; until: number };
 
-export const chatNote = { motion: noteStripMotion, CLASS: NOTE_CLASS };
+export const chatNote = { motion: noteStripMotion };

@@ -785,11 +785,8 @@ function choiceLabelOf({
   value,
 }: {
   options: ModelOptions;
-  value: ModelChoice;
+  value: Extract<ModelChoice, { type: 'model' }>;
 }): string {
-  if (value.type === 'tier') {
-    return value.tierId;
-  }
   const creditsTier = options.credits?.tiers.find(
     (tier) => tier.id === value.modelId || tier.model.modelId === value.modelId,
   );
@@ -843,6 +840,14 @@ type ModelPickerProps = {
 
 export const modelPickerUtils = {
   isUnavailable: ({
+    options,
+    value,
+  }: {
+    options: ModelOptions;
+    value: ModelChoice | null;
+  }): boolean =>
+    resolveCurrent({ options, shown: value }).kind === 'unavailable',
+  blocksSend: ({
     options,
     value,
   }: {

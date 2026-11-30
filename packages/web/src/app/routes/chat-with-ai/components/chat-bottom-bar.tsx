@@ -104,10 +104,12 @@ export function ChatBottomBar({
     isQuestionCard =
       chatPartUtils.getToolPartName(activeDisplayTool) === 'ap_show_questions';
     dismissActiveCard = () => rejectGate(toolCallId);
-    skipActiveCard = () => {
-      rejectGate(toolCallId);
-      setSkipped(isQuestionCard);
-    };
+    if (rendersCard(activeDisplayTool)) {
+      skipActiveCard = () => {
+        rejectGate(toolCallId);
+        setSkipped(isQuestionCard);
+      };
+    }
     activeCard = (
       <BlockingDisplayCard
         toolPart={activeDisplayTool}
@@ -229,6 +231,21 @@ export function ChatBottomBar({
       />
     </div>
   );
+}
+
+function rendersCard(toolPart: AnyToolPart): boolean {
+  if (toolPart.state === 'input-streaming') return false;
+  switch (chatPartUtils.getToolPartName(toolPart)) {
+    case 'ap_show_questions':
+    case 'ap_show_mcp_reconnect':
+    case 'ap_show_project_picker':
+      return true;
+    case 'ap_show_connection_required':
+    case 'ap_show_connection_picker':
+      return isConnectionPickerData(toolPart.input as Record<string, unknown>);
+    default:
+      return false;
+  }
 }
 
 function BlockingDisplayCard({
