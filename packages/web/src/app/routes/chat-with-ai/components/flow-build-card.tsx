@@ -72,7 +72,7 @@ export function FlowBuildCard({
     isStreaming &&
     (!build || build.phase === 'detecting' || build.phase === 'testing');
   const live = isLivePhase ? liveSourceOf(activityBlocks ?? []) : null;
-  const line = live ? <BuildLiveLine live={live} /> : activity;
+  const line = live ? <BuildLiveLine live={live} /> : build ? null : activity;
 
   if (!build || build.phase === 'detecting') {
     return line ? <>{line}</> : null;
@@ -221,7 +221,7 @@ function BuildCard({
                     <button
                       type="button"
                       aria-label={t('Steps')}
-                      className="flex size-7 shrink-0 items-center justify-center rounded-md text-gray-9 outline-none transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-3 hover:text-gray-12 focus-visible:ring-1 focus-visible:ring-gray-8"
+                      className="flex size-6 shrink-0 items-center justify-center rounded-md text-gray-9 outline-none transition-colors duration-(--dur-micro) ease-[ease] hover:bg-gray-3 hover:text-gray-12 focus-visible:ring-1 focus-visible:ring-gray-8"
                     >
                       <ChevronDown
                         aria-hidden
