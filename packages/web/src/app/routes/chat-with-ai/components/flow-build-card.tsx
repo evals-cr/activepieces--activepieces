@@ -8,7 +8,6 @@ import { t } from 'i18next';
 import { ChevronDown, Workflow } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ReactNode, useMemo, useState } from 'react';
-import { useInterval } from 'react-use';
 
 import { LogoPlate } from '@/components/custom/logo-plate';
 import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
@@ -46,6 +45,7 @@ import {
   StatusCardHeader,
   StatusCardTile,
 } from './chat-ui/status-card';
+import { Elapsed } from './subagent-primitives';
 
 const MAX_LOGOS = 4;
 
@@ -55,12 +55,14 @@ export function FlowBuildCard({
   activity,
   activityBlocks,
   isStreaming = false,
+  replyCount = 0,
 }: {
   buildId: string;
   onSendPrompt?: (text: string) => void | Promise<boolean>;
   activity?: ReactNode;
   activityBlocks?: MessageBlock[];
   isStreaming?: boolean;
+  replyCount?: number;
 }) {
   const build = useChatStoreContext((s) =>
     chatStoreSelectors.buildById({ state: s, buildId }),
@@ -70,11 +72,7 @@ export function FlowBuildCard({
     isStreaming &&
     (!build || build.phase === 'detecting' || build.phase === 'testing');
   const live = isLivePhase ? liveSourceOf(activityBlocks ?? []) : null;
-  const line = live ? (
-    <BuildLiveLine live={live} startedAt={build?.updatedAt} />
-  ) : (
-    activity
-  );
+  const line = live ? <BuildLiveLine live={live} /> : activity;
 
   if (!build || build.phase === 'detecting') {
     return line ? <>{line}</> : null;
@@ -86,6 +84,7 @@ export function FlowBuildCard({
         build={build}
         onSendPrompt={onSendPrompt}
         streaming={isStreaming}
+        replyCount={replyCount}
       />
       {line && <div className="min-w-0">{line}</div>}
     </div>
@@ -101,27 +100,27 @@ function liveSourceOf(blocks: MessageBlock[]): LiveSource | null {
   return { thought: thought ?? t('Thinking...'), reasoning };
 }
 
-function BuildLiveLine({
-  live,
-  startedAt,
-}: {
-  live: LiveSource;
-  startedAt: string | undefined;
-}) {
+function BuildLiveLine({ live }: { live: LiveSource }) {
+  const [startedAt] = useState(() => new Date().toISOString());
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
         <ChatStatusIcon status={ChatStatus.WORKING} />
-        <TextShimmer
-          className="text-sm leading-5 font-medium motion-reduce:animate-none"
-          duration={2}
-        >
-          {live.thought}
-        </TextShimmer>
-        {startedAt && <ElapsedTime startedAt={startedAt} />}
+        <div role="status" className="min-w-0">
+          <TextShimmer
+            className="text-sm leading-5 font-medium motion-reduce:animate-none"
+            duration={2}
+          >
+            {live.thought}
+          </TextShimmer>
+        </div>
+        <Elapsed
+          startedAt={startedAt}
+          className="w-auto text-left text-[13px] leading-5 text-gray-9"
+        />
       </div>
       {live.reasoning && (
-        <p className="line-clamp-3 pl-6 text-sm leading-[22px] break-words text-gray-9">
+        <p className="line-clamp-3 pl-6 text-sm leading-5.5 break-words text-gray-9">
           {live.reasoning}
         </p>
       )}
@@ -129,35 +128,21 @@ function BuildLiveLine({
   );
 }
 
-function ElapsedTime({ startedAt }: { startedAt: string }) {
-  const [now, setNow] = useState(() => Date.now());
-  useInterval(() => setNow(Date.now()), 1000);
-  const startedMs = Date.parse(startedAt);
-  if (Number.isNaN(startedMs)) return null;
-  const totalSeconds = Math.max(0, Math.floor((now - startedMs) / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return (
-    <span className="text-[13px] leading-5 text-gray-9 tabular-nums">
-      {minutes === 0
-        ? t('{seconds}s', { seconds })
-        : t('{minutes}m {seconds}s', { minutes, seconds })}
-    </span>
-  );
-}
-
 function BuildCard({
   build,
   onSendPrompt,
   streaming,
+  replyCount,
 }: {
   build: BuildPlanEvent;
   onSendPrompt?: (text: string) => void | Promise<boolean>;
   streaming: boolean;
+  replyCount: number;
 }) {
   const reducedMotion = useReducedMotion();
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
-  const [turnedOn, setTurnedOn] = useState(false);
+  const [turnedOnAtReply, setTurnedOnAtReply] = useState<number | null>(null);
+  const turnedOn = turnedOnAtReply !== null && replyCount <= turnedOnAtReply;
 
   const isDone = build.phase === 'done';
   const isFailed = build.phase === 'failed';
@@ -191,7 +176,8 @@ function BuildCard({
                 onSendPrompt!(
                   t('Publish and enable the automation so it runs live'),
                 ),
-              setLocked: setTurnedOn,
+              setLocked: (locked) =>
+                setTurnedOnAtReply(locked ? replyCount : null),
             });
           }}
         >
@@ -265,7 +251,8 @@ function BuildCard({
                 <BuildStepRow
                   key={step.id}
                   step={step}
-                  animateIn={streaming && !reducedMotion}
+                  animateIn={streaming}
+                  reducedMotion={!!reducedMotion}
                 />
               ))}
             </ul>
@@ -292,9 +279,9 @@ function buildMeta({ build }: { build: BuildPlanEvent }): string {
       return t('New flow · testing');
     case 'done':
       if (total === 0) return t('New flow');
-      return total === 1
-        ? t('New flow · 1 step')
-        : t('New flow · {count} steps', { count: total });
+      return t('New flow · {count, plural, =1 {1 step} other {# steps}}', {
+        count: total,
+      });
     case 'failed': {
       const failedIndex = build.steps.findIndex((s) => s.status === 'failed');
       return failedIndex === -1
@@ -417,14 +404,16 @@ function stepStatusWord(status: BuildPlanStep['status']): string {
 function BuildStepRow({
   step,
   animateIn,
+  reducedMotion,
 }: {
   step: BuildPlanStep;
   animateIn: boolean;
+  reducedMotion: boolean;
 }) {
   return (
     <motion.li
       className="flex items-center gap-3 border-t border-gray-4 py-2.5"
-      initial={animateIn ? { opacity: 0, y: 4 } : false}
+      initial={animateIn ? { opacity: 0, y: reducedMotion ? 0 : 4 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: MOTION.base, ease: MOTION.easeOut }}
     >
@@ -443,7 +432,7 @@ function BuildStepRow({
         </TextWithTooltip>
         {step.status === 'failed' && step.error && (
           <motion.div
-            initial={animateIn ? { opacity: 0 } : false}
+            initial={animateIn && !reducedMotion ? { opacity: 0 } : false}
             animate={{ opacity: 1 }}
             transition={{ duration: MOTION.base, ease: MOTION.easeOut }}
           >

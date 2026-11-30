@@ -12,13 +12,13 @@ describe('lockUntilDropped', () => {
     expect(states).toEqual([true, false]);
   });
 
-  it('unlocks when the send throws', async () => {
+  it('stays locked when the send throws', async () => {
     const states: boolean[] = [];
     await lockUntilDropped({
       send: () => Promise.reject(new Error('network')),
       setLocked: (locked) => states.push(locked),
     });
-    expect(states).toEqual([true, false]);
+    expect(states).toEqual([true]);
   });
 
   it('stays locked when the send was accepted', async () => {

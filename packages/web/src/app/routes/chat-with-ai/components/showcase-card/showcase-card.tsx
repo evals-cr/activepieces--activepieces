@@ -48,7 +48,7 @@ export function ShowcaseCard({
         <div
           className={
             isGrid
-              ? 'grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2'
+              ? 'grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-2'
               : 'flex flex-col gap-2'
           }
         >

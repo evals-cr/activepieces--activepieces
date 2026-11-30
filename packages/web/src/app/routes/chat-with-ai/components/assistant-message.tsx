@@ -74,6 +74,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   isStreaming,
   isLastMessage = false,
   onSendPrompt,
+  replyCount = 0,
   claimedBuildIds = EMPTY_BUILD_IDS,
   isResumed = false,
   conversationId,
@@ -83,6 +84,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   isStreaming: boolean;
   isLastMessage?: boolean;
   onSendPrompt?: (text: string) => void | Promise<boolean>;
+  replyCount?: number;
   claimedBuildIds?: ReadonlySet<string>;
   isResumed?: boolean;
   conversationId?: string | null;
@@ -151,6 +153,7 @@ export const AssistantMessage = memo(function AssistantMessage({
             toolCallMeta={toolCallMeta}
             approveGate={approveGate}
             onSendPrompt={onSendPrompt}
+            replyCount={replyCount}
             isAccordionOpen={isAccordionOpen}
             setIsAccordionOpen={setIsAccordionOpen}
             isResumed={isResumed}
@@ -270,6 +273,7 @@ function MessageBlocks({
   toolCallMeta,
   approveGate,
   onSendPrompt,
+  replyCount = 0,
   isAccordionOpen,
   setIsAccordionOpen,
   isResumed = false,
@@ -280,6 +284,7 @@ function MessageBlocks({
   toolCallMeta: Record<string, ToolCallMeta>;
   approveGate: (gateId: string, payload?: Record<string, unknown>) => void;
   onSendPrompt?: (text: string) => void | Promise<boolean>;
+  replyCount?: number;
   isAccordionOpen: boolean;
   setIsAccordionOpen: (open: boolean) => void;
   isResumed?: boolean;
@@ -504,6 +509,7 @@ function MessageBlocks({
                 <FlowBuildCard
                   buildId={block.buildId}
                   onSendPrompt={onSendPrompt}
+                  replyCount={replyCount}
                   isStreaming={isStreaming}
                   activityBlocks={children}
                   activity={

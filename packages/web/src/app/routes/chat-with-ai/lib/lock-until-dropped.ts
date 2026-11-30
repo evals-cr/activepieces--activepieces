@@ -10,6 +10,6 @@ export async function lockUntilDropped({
     const accepted = await send();
     if (accepted === false) setLocked(false);
   } catch {
-    setLocked(false);
+    return;
   }
 }
