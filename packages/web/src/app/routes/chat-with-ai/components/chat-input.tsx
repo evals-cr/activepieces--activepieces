@@ -495,7 +495,7 @@ function ComposerSurface({
         minimal &&
           'border-transparent bg-transparent shadow-none hover:border-transparent hover:bg-gray-3/30',
         dragging &&
-          'border-2 border-accent-8 bg-accent-2 p-[11px] hover:border-accent-8',
+          'border-2 border-accent-8 bg-accent-2 p-[11px] hover:border-accent-8 focus-within:border-accent-8',
       )}
     >
       {children}
