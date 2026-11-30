@@ -35,10 +35,8 @@ export function ActionReceiptCard({
 }) {
   const failed = receipt.status === 'failed';
   const output = tryParseJson(receipt.output);
-  const detail = failed ? receipt.errorMessage : output;
-  const foldable = failed
-    ? Boolean(receipt.errorMessage)
-    : !isEmptyOutput(output);
+  const detail = failed ? receipt.errorMessage || output : output;
+  const foldable = !isEmptyOutput(detail);
   const [open, setOpen] = useState(failed && !inGroup);
   const { summary } = piecesHooks.usePieceSummary({
     name: normalizePieceName(receipt.pieceName),
