@@ -1,6 +1,6 @@
 import { ActionPreviewEvent } from '@activepieces/shared';
 import { t } from 'i18next';
-import { useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
 import { Button } from '@/components/ui/button';
@@ -137,7 +137,7 @@ function ActionPreviewBody({
           </Button>
           <Button
             size="sm"
-            className="min-w-0 px-3.5"
+            className="min-w-0 px-3.5 font-medium"
             disabled={submitted}
             onClick={() => submit(onRun)}
             type="button"
@@ -160,26 +160,49 @@ function BatchTable({
 }: BatchTableProps) {
   const columns = unionKeys(samples);
   const minWidth =
-    COLUMN_WIDTHS.slice(0, columns.length).reduce(
+    COLUMN_MIN_WIDTHS.slice(0, columns.length).reduce(
       (sum, width) => sum + width,
       0,
     ) +
-    Math.max(columns.length - COLUMN_WIDTHS.length, 0) * REST_COLUMN_WIDTH;
+    Math.max(columns.length - COLUMN_MIN_WIDTHS.length, 0) * REST_COLUMN_WIDTH;
   const head = samples.slice(0, COLLAPSED_ROWS);
   const rest = samples.slice(COLLAPSED_ROWS);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const [collapsedHeight, setCollapsedHeight] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const rows = headRef.current;
+    if (header && rows) {
+      setCollapsedHeight(
+        header.offsetHeight + rows.offsetHeight + BORDER_HEIGHT,
+      );
+    }
+  }, [columns.length, head.length]);
+
+  const maxHeight = open
+    ? TABLE_MAX_HEIGHT
+    : Math.min(collapsedHeight ?? TABLE_MAX_HEIGHT, TABLE_MAX_HEIGHT);
 
   return (
-    <div className="max-h-90 overflow-auto rounded-lg border border-gray-4">
+    <div
+      className="overflow-auto rounded-lg border border-gray-4 transition-[max-height] duration-(--dur-move) ease-(--ease-ap-out) motion-reduce:transition-none"
+      style={{ maxHeight: rest.length > 0 ? maxHeight : TABLE_MAX_HEIGHT }}
+    >
       <div style={{ minWidth }}>
-        <div className="sticky top-0 z-10 bg-gray-2">
+        <div ref={headerRef} className="sticky top-0 z-10 bg-gray-2">
           <RowsTable columns={columns} rows={[]} withHead />
         </div>
-        <RowsTable columns={columns} rows={head} />
+        <div ref={headRef}>
+          <RowsTable columns={columns} rows={head} />
+        </div>
         {rest.length > 0 && (
           <Collapsible open={open} onOpenChange={onOpenChange}>
             <CollapsibleContent
               id={contentId}
-              className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none"
+              forceMount
+              className="data-[state=closed]:invisible data-[state=closed]:block data-[state=closed]:transition-[visibility] data-[state=closed]:delay-(--dur-move) data-[state=closed]:duration-0 motion-reduce:data-[state=closed]:delay-0"
             >
               <RowsTable columns={columns} rows={rest} />
             </CollapsibleContent>
@@ -259,7 +282,14 @@ function cellText(value: unknown): string {
 
 const COLLAPSED_ROWS = 3;
 const MAX_VERB_LENGTH = 24;
-const COLUMN_WIDTHS = [220, 110, 110];
+const TABLE_MAX_HEIGHT = 360;
+const BORDER_HEIGHT = 2;
+const COLUMN_WIDTHS = [
+  'min(220px, 45%)',
+  'min(110px, 27.5%)',
+  'min(110px, 27.5%)',
+];
+const COLUMN_MIN_WIDTHS = [120, 80, 80];
 const REST_COLUMN_WIDTH = 110;
 
 type ActionPreviewCardProps = {

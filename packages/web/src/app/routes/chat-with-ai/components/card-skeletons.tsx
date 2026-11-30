@@ -70,7 +70,10 @@ export function CardSkeleton({
     );
   }
 
-  const title = description ?? labelForCard({ cardKind, part });
+  const title =
+    chatPartUtils.extractToolTitles(part).activeTitle ??
+    description ??
+    labelForCard({ cardKind, part });
   const meta = cardMeta.join([
     summary?.displayName,
     isLong && t('Still working…'),
