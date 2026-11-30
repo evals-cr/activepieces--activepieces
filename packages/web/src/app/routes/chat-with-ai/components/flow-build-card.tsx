@@ -53,6 +53,7 @@ export function FlowBuildCard({
   buildId,
   onSendPrompt,
   activity,
+  results,
   activityBlocks,
   isStreaming = false,
   replyCount = 0,
@@ -60,6 +61,7 @@ export function FlowBuildCard({
   buildId: string;
   onSendPrompt?: (text: string) => void | Promise<boolean>;
   activity?: ReactNode;
+  results?: ReactNode;
   activityBlocks?: MessageBlock[];
   isStreaming?: boolean;
   replyCount?: number;
@@ -74,8 +76,17 @@ export function FlowBuildCard({
   const live = isLivePhase ? liveSourceOf(activityBlocks ?? []) : null;
   const line = live ? <BuildLiveLine live={live} /> : build ? null : activity;
 
-  if (!build || build.phase === 'detecting') {
+  if (!build) {
     return line ? <>{line}</> : null;
+  }
+
+  if (build.phase === 'detecting') {
+    return line || results ? (
+      <>
+        {line}
+        {results}
+      </>
+    ) : null;
   }
 
   return (
@@ -87,6 +98,7 @@ export function FlowBuildCard({
         replyCount={replyCount}
       />
       {line && <div className="min-w-0">{line}</div>}
+      {results}
     </div>
   );
 }

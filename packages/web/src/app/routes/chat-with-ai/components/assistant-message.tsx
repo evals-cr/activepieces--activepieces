@@ -504,6 +504,7 @@ function MessageBlocks({
             );
           case 'build-plan': {
             const children = block.children ?? [];
+            const resultBlocks = children.filter((b) => b.kind !== 'thinking');
             return (
               <div key={`build-${block.buildId}`} className="py-2">
                 <FlowBuildCard
@@ -512,6 +513,20 @@ function MessageBlocks({
                   replyCount={replyCount}
                   isStreaming={isStreaming}
                   activityBlocks={children}
+                  results={
+                    resultBlocks.length > 0 ? (
+                      <MessageBlocks
+                        blocks={resultBlocks}
+                        isStreaming={isStreaming}
+                        message={message}
+                        toolCallMeta={toolCallMeta}
+                        approveGate={approveGate}
+                        onSendPrompt={onSendPrompt}
+                        isAccordionOpen={isAccordionOpen}
+                        setIsAccordionOpen={setIsAccordionOpen}
+                      />
+                    ) : null
+                  }
                   activity={
                     children.length > 0 ? (
                       <MessageBlocks

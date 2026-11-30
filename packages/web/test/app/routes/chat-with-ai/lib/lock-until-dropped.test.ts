@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lockUntilDropped } from './lock-until-dropped';
+import { lockUntilDropped } from '@/app/routes/chat-with-ai/lib/lock-until-dropped';
 
 describe('lockUntilDropped', () => {
   it('unlocks when the send was dropped', async () => {
