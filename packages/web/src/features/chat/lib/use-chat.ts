@@ -284,23 +284,23 @@ function fileToBase64(
   });
 }
 
-function fileNamesToFileParts(fileNames: string[]): ChatUIMessage['parts'] {
-  return fileNames.map((name) => ({
+function filesToFileParts(files: File[]): ChatUIMessage['parts'] {
+  return files.map((file) => ({
     type: 'file' as const,
-    mediaType: 'text/plain' as const,
-    url: '',
-    filename: name,
+    mediaType: file.type === '' ? 'application/octet-stream' : file.type,
+    url: file.type.startsWith('image/') ? URL.createObjectURL(file) : '',
+    filename: file.name,
   }));
 }
 
 function injectFilePartsIntoLastUserMessage({
   messages,
-  fileNames,
+  fileParts,
 }: {
   messages: ChatUIMessage[];
-  fileNames: string[];
+  fileParts: ChatUIMessage['parts'];
 }): ChatUIMessage[] {
-  if (fileNames.length === 0) return messages;
+  if (fileParts.length === 0) return messages;
   const lastUserIdx = messages.findLastIndex((m) => m.role === 'user');
   if (lastUserIdx === -1) return messages;
   const lastUser = messages[lastUserIdx];
@@ -308,7 +308,7 @@ function injectFilePartsIntoLastUserMessage({
   if (alreadyHasFiles) return messages;
   const patched = {
     ...lastUser,
-    parts: [...lastUser.parts, ...fileNamesToFileParts(fileNames)],
+    parts: [...lastUser.parts, ...fileParts],
   };
   const result = [...messages];
   result[lastUserIdx] = patched;
@@ -378,7 +378,7 @@ export function useAgentChat({
   const pendingFilesRef = useRef<
     { name: string; mimeType: AgentAllowedMimeType; data: string }[] | undefined
   >(undefined);
-  const lastSentFileNamesRef = useRef<string[]>([]);
+  const lastSentFilePartsRef = useRef<ChatUIMessage['parts']>([]);
   const lastSentRef = useRef<{
     content: string;
     files?: File[];
@@ -694,7 +694,7 @@ export function useAgentChat({
     return appendRunningTaskParts({
       messages: injectFilePartsIntoLastUserMessage({
         messages: base,
-        fileNames: lastSentFileNamesRef.current,
+        fileParts: lastSentFilePartsRef.current,
       }),
       toolCallMeta,
     });
@@ -822,17 +822,14 @@ export function useAgentChat({
         return;
       }
 
-      const fileNames = files?.map((f) => f.name) ?? [];
-      lastSentFileNamesRef.current = fileNames;
+      const fileParts = filesToFileParts(files ?? []);
+      lastSentFilePartsRef.current = fileParts;
       lastSentRef.current = { content, files, pageContext };
 
       const optimisticUser: ChatUIMessage = {
         id: `optimistic-${Date.now()}`,
         role: 'user',
-        parts: [
-          { type: 'text', text: content },
-          ...fileNamesToFileParts(fileNames),
-        ],
+        parts: [{ type: 'text', text: content }, ...fileParts],
       };
 
       // Preempting an in-flight turn: keep its messages on screen by folding them
@@ -996,7 +993,7 @@ export function useAgentChat({
       setIsLoadingHistory(false);
       setHistoryFailedId(null);
       pendingFilesRef.current = undefined;
-      lastSentFileNamesRef.current = [];
+      lastSentFilePartsRef.current = [];
       lastSentRef.current = null;
       pickSaveQueueRef.current = Promise.resolve();
       modelPickRef.current = null;

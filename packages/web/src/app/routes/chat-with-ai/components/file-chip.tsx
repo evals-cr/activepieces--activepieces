@@ -84,7 +84,7 @@ export function SentFileChip({
   const kind = fileUtils.kindOf({ name, mediaType });
   return (
     <div className="flex items-center gap-2.5 rounded-[10px] border border-gray-6 bg-panel py-1.5 pr-3 pl-1.5">
-      {kind.isImage ? (
+      {kind.isImage && url !== '' ? (
         <img
           src={url}
           alt=""
