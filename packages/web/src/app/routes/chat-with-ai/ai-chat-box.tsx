@@ -258,7 +258,9 @@ function ChatBoxContent({
     return handleSendRef.current(text).catch(() => true);
   }, []);
   const replyCount = useMemo(
-    () => messages.filter((m) => m.role === 'assistant').length,
+    () =>
+      messages.filter((m) => m.role === 'assistant' && m.parts.length > 0)
+        .length,
     [messages],
   );
 

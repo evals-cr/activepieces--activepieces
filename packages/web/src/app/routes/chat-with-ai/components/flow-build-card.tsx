@@ -245,7 +245,7 @@ function BuildCard({
               {actions}
             </div>
           )}
-          <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
+          <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none">
             <ul className="mt-3 flex flex-col">
               {build.steps.map((step) => (
                 <BuildStepRow
