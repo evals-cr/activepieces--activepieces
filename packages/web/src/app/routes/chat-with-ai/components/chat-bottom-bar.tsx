@@ -1,9 +1,12 @@
 import { AgentPageContext } from '@activepieces/shared';
 import { t } from 'i18next';
-import { CircleSlash } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { CircleSlash, Info } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 
+import {
+  NoteStrip,
+  NoteStripButton,
+} from '@/features/chat/components/note-strip';
 import { chatDom } from '@/features/chat/lib/chat-dom';
 import { chatStoreSelectors } from '@/features/chat/lib/chat-store';
 import { useChatStoreContext } from '@/features/chat/lib/chat-store-context';
@@ -15,7 +18,6 @@ import {
 } from '@/features/chat/lib/chat-types';
 import { followHold } from '@/features/chat/lib/follow/follow-hold';
 import { useChatPanel } from '@/features/workspace/lib/chat-panel-open';
-import { cn } from '@/lib/utils';
 
 import {
   isConnectionPickerData,
@@ -24,9 +26,9 @@ import {
 
 import { ActionPreviewCard } from './action-preview-card';
 import { ChatCardSkeleton } from './chat-card-primitives';
-import { ChatInput, ComposerHandle } from './chat-input';
+import { ChatInput, ComposerHandle, ComposerNote } from './chat-input';
 import { ConnectionPickerCard } from './connection-picker-card';
-import { chatNote, FollowFinishedNote } from './follow-finished-note';
+import { FollowFinishedNote } from './follow-finished-note';
 import { FollowOfferRow } from './follow-offer-row';
 import { McpReconnectCard, McpReconnectData } from './mcp-reconnect-card';
 import { MultiQuestionForm } from './multi-question-form';
@@ -39,6 +41,7 @@ export function ChatBottomBar({
   onInputChange,
   modelPicker,
   sendBlockedReason,
+  blockedNote,
   lastAssistantMessage,
   lastMessageId,
   placeholder,
@@ -51,7 +54,6 @@ export function ChatBottomBar({
 }: ChatBottomBarProps) {
   const [composerEngaged, setComposerEngaged] = useState(false);
   const [skipped, setSkipped] = useState(false);
-  const reduced = useReducedMotion();
   useEffect(() => {
     if (!skipped) return;
     const timer = setTimeout(() => setSkipped(false), SKIPPED_VISIBLE_MS);
@@ -82,6 +84,7 @@ export function ChatBottomBar({
 
   let activeCard: ReactNode = null;
   let dismissActiveCard: (() => void) | null = null;
+  let skipActiveCard: (() => void) | null = null;
 
   if (pendingActionPreview) {
     const toolCallId = pendingActionPreview.toolCallId;
@@ -98,6 +101,10 @@ export function ChatBottomBar({
   } else if (activeDisplayTool) {
     const toolCallId = chatPartUtils.getToolCallId(activeDisplayTool);
     dismissActiveCard = () => rejectGate(toolCallId);
+    skipActiveCard = () => {
+      rejectGate(toolCallId);
+      setSkipped(true);
+    };
     activeCard = (
       <BlockingDisplayCard
         toolPart={activeDisplayTool}
@@ -110,6 +117,11 @@ export function ChatBottomBar({
   } else if (hasActiveForm && !isStreaming) {
     dismissActiveCard = () => {
       if (lastMessageId) dismissForm(lastMessageId);
+    };
+    skipActiveCard = () => {
+      if (lastMessageId) dismissForm(lastMessageId);
+      void onSend(t('Skip these questions'));
+      setSkipped(true);
     };
     activeCard = (
       <MultiQuestionForm
@@ -168,54 +180,49 @@ export function ChatBottomBar({
     return () => followHold.report({ drafting: false });
   }, [drafting]);
 
+  const skipCard = skipActiveCard;
+  const note =
+    skipped && !activeCard ? (
+      <NoteStrip key="skipped" icon={CircleSlash}>
+        {t('Skipped the questions')}
+      </NoteStrip>
+    ) : skipCard !== null ? (
+      <NoteStrip
+        key="ask"
+        icon={Info}
+        trailing={
+          <NoteStripButton onClick={skipCard}>{t('Skip')}</NoteStripButton>
+        }
+      >
+        {t('Answer above, or reply')}
+      </NoteStrip>
+    ) : null;
+
   return (
     <div ref={rootRef} className="relative flex flex-col gap-2">
       {activeCard ?? <FollowFinishedNote />}
       {inPanel && <FollowOfferRow />}
-      <AnimatePresence initial={false}>
-        {skipped && !activeCard && (
-          <motion.div
-            key="skipped"
-            role="status"
-            className={chatNote.CLASS}
-            {...chatNote.motion(reduced)}
-          >
-            <CircleSlash className="size-3" />
-            {t('Skipped')}
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <div
-        className={cn(
-          'overflow-hidden rounded-xl border transition-colors duration-(--dur-micro) ease-[ease]',
-          minimal
-            ? 'border-transparent bg-transparent hover:bg-gray-3/30'
-            : 'border-gray-6 hover:border-gray-8 focus-within:border-gray-8',
-        )}
-      >
-        {banner}
-        <ChatInput
-          isStreaming={activeCard ? false : isStreaming}
-          replying={isStreaming}
-          replyStopped={replyStopped}
-          holdQueued={activeCard !== null}
-          onSend={handleSend}
-          onStop={onStop}
-          onInputChange={handleInputChange}
-          minimalUntilFocus={recede === true && !activeCard}
-          onFocusChange={setComposerEngaged}
-          placeholder={
-            activeCard
-              ? t('Answer above, or reply')
-              : placeholder ?? t('Reply...')
-          }
-          rightActions={modelPicker}
-          sendBlockedReason={sendBlockedReason}
-          ref={composerRef}
-          chatSession={chatSession}
-          autoFocus={autoFocus}
-        />
-      </div>
+      <ChatInput
+        isStreaming={activeCard ? false : isStreaming}
+        replying={isStreaming}
+        replyStopped={replyStopped}
+        holdQueued={activeCard !== null}
+        onSend={handleSend}
+        onStop={onStop}
+        onInputChange={handleInputChange}
+        minimal={minimal}
+        minimalUntilFocus={recede === true && !activeCard}
+        onFocusChange={setComposerEngaged}
+        placeholder={placeholder ?? t('Reply…')}
+        leftActions={modelPicker}
+        sendBlockedReason={sendBlockedReason}
+        blockedNote={blockedNote}
+        note={note}
+        banner={banner}
+        ref={composerRef}
+        chatSession={chatSession}
+        autoFocus={autoFocus}
+      />
     </div>
   );
 }
@@ -292,6 +299,7 @@ type ChatBottomBarProps = {
   onInputChange?: (hasInput: boolean) => void;
   modelPicker?: ReactNode;
   sendBlockedReason?: string;
+  blockedNote?: ComposerNote | null;
   lastAssistantMessage: ChatUIMessage | undefined;
   lastMessageId: string | undefined;
   placeholder?: string;

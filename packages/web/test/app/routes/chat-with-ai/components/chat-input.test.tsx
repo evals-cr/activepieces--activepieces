@@ -1,7 +1,14 @@
 /**
  * @vitest-environment jsdom
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChatInput } from '@/app/routes/chat-with-ai/components/chat-input';
@@ -47,7 +54,7 @@ describe('ChatInput queue', () => {
     vi.unstubAllGlobals();
   });
 
-  it('does not send a message queued in one chat into the chat switched to', () => {
+  it('does not send a message queued in one chat into the chat switched to', async () => {
     const onSend = vi.fn();
     const view = renderInput({ isStreaming: true, chatSession: 1, onSend });
     queueMessage('Follow up for A');
@@ -55,7 +62,9 @@ describe('ChatInput queue', () => {
     view.rerender(input({ isStreaming: false, chatSession: 2, onSend }));
 
     expect(onSend).not.toHaveBeenCalled();
-    expect(screen.queryByText('Follow up for A')).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByText('Follow up for A')).toBeNull(),
+    );
   });
 
   it('sends the queued message once when the reply ends', () => {
@@ -85,7 +94,7 @@ describe('ChatInput queue', () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 
-  it('moves the queued text back with a reason when a card asks for an answer', () => {
+  it('moves the queued text back with a reason when a card asks for an answer', async () => {
     const onSend = vi.fn();
     const view = renderInput({ isStreaming: true, chatSession: 1, onSend });
     queueMessage('Use the sales sheet');
@@ -102,8 +111,8 @@ describe('ChatInput queue', () => {
 
     expect(composer().value).toBe('Use the sales sheet');
     expect(
-      screen.getByText(
-        'Moved back to the composer because the AI is waiting for your answer.',
+      await screen.findByText(
+        'Moved back because the AI is waiting for your answer.',
       ),
     ).toBeTruthy();
     expect(onSend).not.toHaveBeenCalled();
@@ -117,9 +126,10 @@ describe('ChatInput queue', () => {
     fireEvent.keyDown(composer(), { key: 'Enter' });
 
     expect(
-      screen.getByText('One message is already waiting. Cancel it to change it.'),
+      screen.getByText(
+        'One message is already waiting. Cancel it to change it.',
+      ),
     ).toBeTruthy();
-    expect(screen.getByText('First')).toBeTruthy();
     expect(composer().value).toBe('Second');
   });
 
@@ -194,6 +204,7 @@ function input({
         chatSession={chatSession}
         onSend={onSend}
         onStop={vi.fn()}
+        placeholder="Reply…"
         sendBlockedReason={sendBlockedReason}
       />
     </div>

@@ -217,6 +217,10 @@ function ChatBoxContent({
       value: shownChoice,
     });
 
+  const unavailableModelName = pickUnavailable
+    ? modelPickerUtils.unavailableName({ value: shownChoice })
+    : null;
+
   const scrollToBottomRef = useRef<(() => void) | null>(null);
   const [hasSentMessage, setHasSentMessage] = useState(false);
   const historyLoading = isLoadingHistory && !isNil(conversationId);
@@ -590,6 +594,25 @@ function ChatBoxContent({
                 />
               ) : null
             }
+            blockedNote={
+              historyFailed
+                ? {
+                    text: t('Load this chat again before you reply.'),
+                    action: { label: t('Reload'), onClick: reloadHistory },
+                  }
+                : pickUnavailable
+                ? {
+                    text: isNil(unavailableModelName)
+                      ? t(
+                          'Your model is no longer offered. Pick another model to send.',
+                        )
+                      : t(
+                          '{name} is no longer offered. Pick another model to send.',
+                          { name: unavailableModelName },
+                        ),
+                  }
+                : null
+            }
             sendBlockedReason={
               historyFailed
                 ? t('Load this chat again before you reply.')
@@ -606,12 +629,13 @@ function ChatBoxContent({
               (showOnboardingCard
                 ? t('Or tell me the work you want gone')
                 : isEmpty
-                ? t('Ask, build, or run a task...')
+                ? t('Describe a task, a flow, or a question')
                 : undefined)
             }
             banner={
               showBanner && !hasBlockingCard ? (
                 <ChatCreditsAlert
+                  key="credits"
                   creditsExhausted={credits.creditsExhausted}
                   creditsPercentUsed={credits.creditsPercentUsed}
                   onDismiss={credits.dismissCreditsWarning}

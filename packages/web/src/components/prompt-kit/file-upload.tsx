@@ -61,7 +61,7 @@ function FileUpload({
     const handleDragIn = (e: DragEvent) => {
       handleDrag(e);
       dragCounter.current++;
-      if (e.dataTransfer?.items.length) setIsDragging(true);
+      if (carriesFiles(e)) setIsDragging(true);
     };
 
     const handleDragOut = (e: DragEvent) => {
@@ -79,12 +79,20 @@ function FileUpload({
       }
     };
 
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      dragCounter.current = 0;
+      setIsDragging(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('dragenter', handleDragIn);
     window.addEventListener('dragleave', handleDragOut);
     window.addEventListener('dragover', handleDrag);
     window.addEventListener('drop', handleDrop);
 
     return () => {
+      window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('dragenter', handleDragIn);
       window.removeEventListener('dragleave', handleDragOut);
       window.removeEventListener('dragover', handleDrag);
@@ -115,6 +123,16 @@ function FileUpload({
       />
       {children}
     </FileUploadContext.Provider>
+  );
+}
+
+function useFileUploadDragging(): boolean {
+  return useContext(FileUploadContext)?.isDragging ?? false;
+}
+
+function carriesFiles(event: DragEvent): boolean {
+  return Array.from(event.dataTransfer?.items ?? []).some(
+    (item) => item.kind === 'file',
   );
 }
 
@@ -189,4 +207,9 @@ function FileUploadContent({ className, ...props }: FileUploadContentProps) {
   return createPortal(content, document.body);
 }
 
-export { FileUpload, FileUploadTrigger, FileUploadContent };
+export {
+  FileUpload,
+  FileUploadTrigger,
+  FileUploadContent,
+  useFileUploadDragging,
+};
